@@ -1,0 +1,226 @@
+/**
+ * ============================================================
+ *  PERSONAL BIO-LINK CONFIGURATION
+ *  Edit ALL your site settings from this single file.
+ *  No build step required — save & refresh to see changes.
+ * ============================================================
+ */
+
+window.SITE_CONFIG = {
+  /* ----------------------------------------------------------
+   *  PROFILE IDENTITY
+   * ---------------------------------------------------------- */
+  profile: {
+    // Shown in browser tab title
+    pageTitle: "@nyx",
+    // Main glowing display name on the card
+    displayName: "nyx",
+    // Optional smaller handle below the display name (set "" to hide)
+    usernameTag: "",
+    // Optional pronouns pill text (e.g. "he/him", set "" to hide)
+    pronouns: "",
+    // Location shown with a pin icon (set "" to hide)
+    location: "el-mahalla el-kubra, eg",
+    // Lines cycled by the typewriter animation
+    bioLines: [
+      "building clean things on the internet.",
+      "late night code · ambient audio.",
+      "minimalist systems & interactive ui.",
+      "always online, rarely awake.",
+    ],
+    bioSettings: {
+      typeSpeed: 55,       // ms per character when typing
+      deleteSpeed: 30,     // ms per character when deleting
+      pauseDuration: 1900, // ms pause at the end of a line
+      startDelay: 450,     // ms delay after entering the site
+      loop: true,
+    },
+    // Path to your avatar image inside assets/
+    avatar: "assets/avatar.png",
+    // Fallback shown if assets/avatar.png is missing or fails to load
+    avatarFallback: "assets/avatar-placeholder.svg",
+    // Subtle view counter badge in the top-right corner of the card
+    views: {
+      enabled: true,
+      count: 1337,
+      label: "views",
+    },
+  },
+
+  /* ----------------------------------------------------------
+   *  CLICK-TO-ENTER SPLASH SCREEN
+   * ---------------------------------------------------------- */
+  enterScreen: {
+    enabled: true,
+    text: "click to enter...",
+    subtext: "", // Optional tiny line below (e.g. "best experienced with sound")
+  },
+
+  /* ----------------------------------------------------------
+   *  LIVE DISCORD PRESENCE (LANYARD API)
+   *  1. Join https://discord.gg/lanyard with your Discord account
+   *  2. Enable Developer Mode in Discord & copy your User ID
+   *  3. Paste the 17-20 digit ID into userId below
+   * ---------------------------------------------------------- */
+  discord: {
+    userId: "1459564580966502501", // Example: "123456789012345678"
+    useWebSocket: true, // Real-time updates via wss://api.lanyard.rest/socket (falls back to REST polling)
+    restPollIntervalMs: 30000,
+    showStatusRing: true,      // Syncs avatar ring & dot with online/idle/dnd/offline
+    showActivityCard: true,    // Shows current game / app / Spotify with progress bar
+    useDiscordAvatar: false,   // Set true to pull your live Discord avatar instead of assets/avatar.png
+    // Used gracefully when no Discord User ID is set yet
+    fallbackStatus: "online",  // "online" | "idle" | "dnd" | "offline"
+    showFallbackCard: false,   // Set true to display a static status card before adding a Discord ID
+    fallbackActivity: {
+      title: "Visual Studio Code",
+      subtitle: "editing config.js",
+    },
+  },
+
+  /* ----------------------------------------------------------
+   *  CUSTOM ICON BADGES (with hover tooltips)
+   *  Built-in icons:
+   *    "verified" | "developer" | "gamer" | "music" | "star"
+   *    "heart" | "bolt" | "crown" | "shield" | "globe"
+   *    "code" | "sparkles"
+   *  Optional: add `color: "#hex"` to tint an individual badge.
+   * ---------------------------------------------------------- */
+  badges: [
+    { icon: "verified", label: "Verified", color: "#a78bfa" },
+    { icon: "developer", label: "Developer", color: "#38bdf8" },
+    { icon: "gamer", label: "Gamer", color: "#c084fc" },
+    { icon: "sparkles", label: "Early Supporter", color: "#f472b6" },
+  ],
+
+  /* ----------------------------------------------------------
+   *  BACKGROUND VIDEO / IMAGE & AUDIO PLAYER
+   * ---------------------------------------------------------- */
+  media: {
+    // Looping muted background video (drop file at assets/bg.mp4)
+    backgroundVideo: "assets/bg.mp4",
+    // Optional static fallback image if bg.mp4 is missing (e.g. "assets/bg.jpg")
+    backgroundImage: "",
+    videoPlaybackRate: 1.0,
+    videoBlur: 0, // px (e.g. 2 for a softer cinematic look)
+
+    music: {
+      enabled: true,
+      title: "Mockingbird",
+      artist: "Eminem",
+      // Audio file path (drop file at assets/music.mp3)
+      file: "assets/music.mp3",
+      // Optional cover art image shown inside the music widget
+      coverArt: "assets/music-cover.png",
+      // Initial volume from 0.0 (silent) to 1.0 (max)
+      volume: 0.35,
+      loop: true,
+      autoplayOnEnter: true,
+    },
+  },
+
+  /* ----------------------------------------------------------
+   *  THEME, GLASSMORPHISM & EFFECTS
+   * ---------------------------------------------------------- */
+  theme: {
+    accentColor: "#a78bfa",     // Primary accent glow (hex)
+    secondaryAccent: "#38bdf8", // Secondary ambient gradient tint (hex)
+    backgroundColor: "#06060a", // Base dark canvas color
+    textColor: "#f4f4f6",
+    mutedTextColor: "#a1a1aa",
+
+    // Profile card frosted-glass appearance
+    cardOpacity: 0.42,       // 0.0 (fully clear) to 1.0 (solid dark)
+    cardBlur: 18,            // px backdrop blur
+    cardBorderOpacity: 0.14, // subtle hairline border alpha
+    cardRadius: 22,          // px corner radius
+    cardMaxWidth: 460,       // px max card width
+    glowIntensity: 0.55,     // 0.0 to 1.0 (username, borders, hover glows)
+
+    // Background readability overlays
+    backgroundOverlayOpacity: 0.44,
+    vignetteIntensity: 0.68,
+
+    // Desktop-only interactive effects (automatically disabled on touch devices)
+    tiltEnabled: true,
+    tiltMaxDeg: 7.5,
+    cursorTrailEnabled: true,
+    cursorTrailStyle: "glow", // "glow" | "dots" | "ribbon"
+
+    // Ambient particle canvas
+    particles: {
+      enabled: true,
+      type: "sparks", // "snow" | "rain" | "sparks" | "none"
+      density: 55,    // Base particle count (auto-scales on mobile)
+      color: "",      // Leave "" to auto-match theme/effect, or set a hex color
+      interactive: true,
+      speed: 1.0,
+    },
+  },
+
+  /* ----------------------------------------------------------
+   *  SOCIAL LINKS
+   *  Built-in icons:
+   *    "discord" | "github" | "steam" | "instagram" | "tiktok"
+   *    "x" | "youtube" | "spotify" | "twitch" | "telegram"
+   *    "email" | "website" | "linkedin" | "reddit"
+   *    "soundcloud" | "snapchat" | "paypal" | "kofi"
+   *
+   *  Click behavior:
+   *  - Set `copyValue` to copy text (e.g. Discord tag or email)
+   *    with a toast notification.
+   *  - Set `url` (without `copyOnly: true`) to open a link in a new tab.
+   *  - Set `color` to override the hover glow accent for that icon.
+   * ---------------------------------------------------------- */
+  links: [
+    {
+      name: "Discord",
+      icon: "discord",
+      copyValue: "nyx.dev",
+      copyOnly: true,
+      color: "#5865F2",
+    },
+    {
+      name: "GitHub",
+      icon: "github",
+      url: "https://github.com/mostafa5712",
+      copyValue: "mostafa5712",
+      color: "#e4e4e7",
+    },
+    {
+      name: "Steam",
+      icon: "steam",
+      url: "https://steamcommunity.com/id/mostafa571624",
+      copyValue: "mostafa571624",
+      color: "#66c0f4",
+    },
+    {
+      name: "Instagram",
+      icon: "instagram",
+      url: "https://instagram.com/mostafury",
+      copyValue: "@mostafury",
+      color: "#e1306c",
+    },
+    {
+      name: "Telegram",
+      icon: "telegram",
+      url: "https://t.me/xcxfxccd",
+      copyValue: "@xcxfxccd",
+      color: "#26A5E4",
+    },
+    {
+      name: "X",
+      icon: "x",
+      url: "https://x.com/vgfgv58",
+      copyValue: "@vgfgv58",
+      color: "#f4f4f5",
+    },
+  ],
+
+  /* ----------------------------------------------------------
+   *  OPTIONAL FOOTER
+   * ---------------------------------------------------------- */
+  footer: {
+    text: "", // Optional tiny text below card (e.g. "made with pure html/css/js")
+  },
+};

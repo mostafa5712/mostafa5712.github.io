@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#06060a" id="meta-theme-color" />
+  <meta name="description" content="Personal bio-link profile." />
+  <meta name="color-scheme" content="dark" />
+  <title>@nyx</title>
+
+  <!-- Minimal inline SVG favicon -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2309090f'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23a78bfa'/%3E%3Ccircle cx='39' cy='26' r='13' fill='%2309090f'/%3E%3C/svg%3E"
+  />
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Background Layers -->
+  <div class="bg-root" aria-hidden="true">
+    <div class="bg-ambient">
+      <div class="ambient-orb orb-1"></div>
+      <div class="ambient-orb orb-2"></div>
+      <div class="ambient-orb orb-3"></div>
+    </div>
+    <div id="bg-image" class="bg-image"></div>
+    <video
+      id="bg-video"
+      class="bg-video"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+      tabindex="-1"
+    ></video>
+    <div class="bg-overlay"></div>
+    <div class="bg-vignette"></div>
+    <div class="bg-grain"></div>
+  </div>
+
+  <!-- Interactive Particle & Cursor Trail Canvases -->
+  <canvas id="particle-canvas" class="fx-canvas particle-canvas" aria-hidden="true"></canvas>
+  <canvas id="cursor-canvas" class="fx-canvas cursor-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main Content Stage -->
+  <main class="stage" id="stage">
+    <article class="profile-card" id="profile-card" aria-label="Profile card">
+      <!-- Rotating gradient border glow + pointer spotlight -->
+      <div class="card-spotlight" aria-hidden="true"></div>
+
+      <!-- Subtle top metadata bar (live status pill + view counter) -->
+      <div class="card-top-bar" id="card-top-bar">
+        <span class="presence-pill" id="presence-pill" hidden>
+          <span class="presence-pill-dot" aria-hidden="true"></span>
+          <span class="presence-pill-text" id="presence-pill-text"></span>
+        </span>
+        <span class="views-badge" id="views-badge" hidden aria-label="Profile views">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span id="views-count"></span>
+        </span>
+      </div>
+
+      <!-- Avatar with status ring & indicator dot -->
+      <div class="avatar-section">
+        <div class="avatar-wrap" id="avatar-wrap" data-status="offline">
+          <span class="avatar-glow" aria-hidden="true"></span>
+          <div class="avatar-ring">
+            <img
+              id="avatar-img"
+              class="avatar-img"
+              alt="Profile avatar"
+              decoding="async"
+              draggable="false"
+            />
+          </div>
+          <span
+            id="status-dot"
+            class="status-dot"
+            role="img"
+            aria-label="Offline"
+            title="Offline"
+          ></span>
+        </div>
+      </div>
+
+      <!-- Identity -->
+      <header class="identity">
+        <div class="name-row">
+          <h1 id="display-name" class="display-name"></h1>
+          <span id="pronouns-pill" class="pronouns-pill" hidden></span>
+        </div>
+
+        <p id="username-tag" class="username-tag" hidden></p>
+
+        <!-- Custom Icon Badges -->
+        <div id="badges-row" class="badges-row" role="list" aria-label="Profile badges" hidden></div>
+
+        <!-- Location -->
+        <p id="location-row" class="location-row" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span id="location-text"></span>
+        </p>
+      </header>
+
+      <!-- Typewriter Bio -->
+      <div class="bio-container" id="bio-container">
+        <p class="bio-text">
+          <span id="bio-typed"></span><span class="bio-cursor" aria-hidden="true"></span>
+        </p>
+      </div>
+
+      <!-- Live Discord Presence (Lanyard API) -->
+      <section
+        id="discord-card"
+        class="discord-card"
+        aria-label="Discord presence"
+        hidden
+      ></section>
+
+      <!-- Divider -->
+      <div class="card-divider" aria-hidden="true"></div>
+
+      <!-- Social Links Row -->
+      <nav id="social-links" class="social-links" aria-label="Social links"></nav>
+    </article>
+
+    <footer id="site-footer" class="site-footer" hidden></footer>
+  </main>
+
+  <!-- Minimalist Floating Glass Audio Player -->
+  <aside id="audio-player" class="audio-player" aria-label="Music player" hidden>
+    <div class="player-art" id="player-art" aria-hidden="true">
+      <div class="eq-bars">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+
+    <div class="player-meta">
+      <span class="player-title" id="player-title">after hours</span>
+      <span class="player-artist" id="player-artist">ambient loop</span>
+    </div>
+
+    <div class="player-controls">
+      <button
+        type="button"
+        class="player-btn"
+        id="btn-play-pause"
+        aria-label="Play music"
+        title="Play / Pause"
+      >
+        <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z" />
+        </svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+          <rect x="6" y="4" width="4.5" height="16" rx="1.4" />
+          <rect x="13.5" y="4" width="4.5" height="16" rx="1.4" />
+        </svg>
+      </button>
+
+      <div class="volume-group">
+        <button
+          type="button"
+          class="player-btn"
+          id="btn-mute"
+          aria-label="Mute audio"
+          title="Mute / Unmute (M)"
+        >
+          <svg id="icon-vol-high" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="icon-vol-low" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          <svg id="icon-vol-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+            <path d="m22 9-6 6" />
+            <path d="m16 9 6 6" />
+          </svg>
+        </button>
+
+        <input
+          type="range"
+          id="volume-slider"
+          class="volume-slider"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0.35"
+          aria-label="Volume"
+        />
+      </div>
+    </div>
+
+    <div
+      class="player-progress"
+      id="player-progress"
+      role="progressbar"
+      aria-label="Track progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+    >
+      <div class="player-progress-fill" id="player-progress-fill"></div>
+    </div>
+  </aside>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Click-to-Enter Overlay -->
+  <div
+    id="enter-overlay"
+    class="enter-overlay"
+    role="button"
+    tabindex="0"
+    aria-label="Click anywhere to enter"
+  >
+    <div class="enter-glow" aria-hidden="true"></div>
+    <div class="enter-content">
+      <span class="enter-text" id="enter-text">click to enter...</span>
+      <span class="enter-subtext" id="enter-subtext" hidden></span>
+    </div>
+  </div>
+
+  <!-- Hidden Background Audio Element -->
+  <audio id="bg-audio" preload="auto"></audio>
+
+  <!-- Configuration first, then main logic (classic scripts work on both GitHub Pages & file://) -->
+  <script src="./config.js"></script>
+  <script src="./script.js"></script>
+</body>
+</html>
