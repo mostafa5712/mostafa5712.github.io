@@ -176,7 +176,7 @@ window.SITE_CONFIG = {
     {
       name: "Discord",
       icon: "discord",
-      copyValue: "nyx.dev",
+      copyValue: "most542crd",
       copyOnly: true,
       color: "#5865F2",
     },
