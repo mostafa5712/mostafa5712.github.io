@@ -1045,6 +1045,20 @@ a.presence-title:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  max-height: 172px;
+  overflow-y: auto;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.4) transparent;
+}
+
+.projects-grid::-webkit-scrollbar {
+  width: 4px;
+}
+
+.projects-grid::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.42);
+  border-radius: 999px;
 }
 
 .project-tile {

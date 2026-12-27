@@ -43,17 +43,25 @@ All editable profile data, theme presets, media paths, playlists, badges, and so
 
 ---
 
-## Interactive Projects Suite
+## Interactive Projects Suite (12 Live Apps + Bear Companion)
 
-All projects are linked directly from the bio card and organized under the [**Projects Hub**](https://mostafa5712.github.io/projects/):
+Every page features a cute, non-intrusive **Chibi Ice Bear companion** (`projects/mascot.js`) that tracks your cursor, dances to music, ducks & turns click-through while typing or aiming, drags anywhere, and hides with one click.
+
+All 12 projects are accessible from the bio card and the [**Projects Hub**](https://mostafa5712.github.io/projects/):
 
 | Project | Description | Live Link |
 | :--- | :--- | :--- |
 | **VALO Crosshair Lab** | VALORANT crosshair designer with map backdrops, recoil bloom, presets, favorites & real import/export codes | [**Open ↗**](https://mostafa5712.github.io/projects/valo-crosshair/) |
+| **VALO Strat Board** | Tactical whiteboard for Ascent, Bind, Haven, Split & Lotus with arrows, smokes/flashes/spike & PNG export | [**Open ↗**](https://mostafa5712.github.io/projects/valo-strat-board/) |
+| **VALO Sens Calculator** | Exact yaw sensitivity converter (`eDPI` & `cm/360°`) across VALORANT, CS2, Apex, OW2, Fortnite & R6 | [**Open ↗**](https://mostafa5712.github.io/projects/valo-sens-calc/) |
 | **Aim Lab Web** | Gridshot, Flick, Tracking & Reaction Time trainer with synthesized SFX and saved high scores | [**Open ↗**](https://mostafa5712.github.io/projects/aim-lab-web/) |
+| **Code Snippet Studio** | Carbon/Ray.so-style code screenshot studio with syntax highlighting, Bloodmoon gradients & PNG export | [**Open ↗**](https://mostafa5712.github.io/projects/code-snippet-studio/) |
+| **Typing Arena** | Monkeytype-inspired typing speed test supporting **English & Arabic (RTL)** with WPM chart & bests | [**Open ↗**](https://mostafa5712.github.io/projects/typing-arena/) |
+| **Audio Visualizer** | Live Web Audio FFT visualizer (Radial Ring, Bars, Wave) for Mockingbird or any uploaded MP3 | [**Open ↗**](https://mostafa5712.github.io/projects/audio-visualizer/) |
 | **Focus Station** | Pomodoro timer, procedural Web Audio ambient mixer (rain/wind/drone/vinyl) & task list | [**Open ↗**](https://mostafa5712.github.io/projects/focus-station/) |
 | **Discord Card Builder** | Live Lanyard card designer with PNG download, HTML embed & Markdown badge export | [**Open ↗**](https://mostafa5712.github.io/projects/discord-card-builder/) |
 | **Vault Tools** | Offline dev toolbox: password generator, JSON formatter, UTF-8 Base64/URL, gradients, SHA hashes & regex | [**Open ↗**](https://mostafa5712.github.io/projects/vault-tools/) |
+| **PC Build Planner** | Rig builder with socket & PSU wattage warnings, editable USD → EGP budget & JSON/text export | [**Open ↗**](https://mostafa5712.github.io/projects/pc-build-planner/) |
 | **Gaming Hub** | Editable `games.json` game shelf with search, filters, sorting, live Discord status & JSON export | [**Open ↗**](https://mostafa5712.github.io/projects/gaming-hub/) |
 
 ---

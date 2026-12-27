@@ -1,0 +1,240 @@
+/* ============================================================
+   Chibi Ice Bear Companion — Non-intrusive corner mascot
+   Never intercepts clicks on page content (pointer-events scoped)
+   ============================================================ */
+
+.bear-root {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none; /* wrapper NEVER blocks clicks behind it */
+  user-select: none;
+  touch-action: none;
+  transition: opacity 0.28s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Auto-duck when user interacts with inputs/forms or aim arena */
+.bear-root.is-ducked {
+  opacity: 0.28;
+  transform: translateY(10px) scale(0.88);
+}
+
+.bear-root.is-right {
+  align-items: flex-end;
+}
+
+/* Speech bubble — always click-through so it never causes misclicks */
+.bear-bubble {
+  max-width: 196px;
+  margin-bottom: 6px;
+  padding: 7px 11px;
+  border-radius: 13px 13px 13px 4px;
+  background: rgba(12, 12, 20, 0.92);
+  border: 1px solid rgba(var(--accent-rgb, 239, 68, 68), 0.42);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.72), 0 0 14px -6px rgba(var(--accent-rgb, 239, 68, 68), 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f4f4f6;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  pointer-events: none; /* strictly non-blocking */
+  opacity: 0;
+  transform: translateY(6px) scale(0.94);
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bear-root.is-right .bear-bubble {
+  border-radius: 13px 13px 4px 13px;
+}
+
+.bear-bubble.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Interactive bear button */
+.bear-sprite-wrap {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto; /* ONLY the tiny 60px bear receives clicks */
+  cursor: grab;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+}
+
+.bear-root.is-ducked .bear-sprite-wrap {
+  pointer-events: none; /* completely click-through while user is typing or aiming */
+}
+
+.bear-sprite-wrap:active {
+  cursor: grabbing;
+}
+
+.bear-sprite-wrap:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.bear-svg {
+  width: 60px;
+  height: 60px;
+  animation: bearBreath 3.2s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.bear-root.is-vibing .bear-svg {
+  animation: bearVibe 0.58s ease-in-out infinite alternate;
+}
+
+.bear-root.is-jumping .bear-svg {
+  animation: bearJump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bear-root.is-sleepy .bear-svg {
+  animation: bearSleep 4.2s ease-in-out infinite;
+}
+
+@keyframes bearBreath {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50%      { transform: translateY(-2px) scale(1.02, 0.985); }
+}
+
+@keyframes bearVibe {
+  0%   { transform: rotate(-4deg) translateY(0); }
+  100% { transform: rotate(4deg) translateY(-3px); }
+}
+
+@keyframes bearJump {
+  0%   { transform: translateY(0) scale(1, 1); }
+  35%  { transform: translateY(-16px) scale(0.95, 1.07); }
+  70%  { transform: translateY(0) scale(1.08, 0.92); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes bearSleep {
+  0%, 100% { transform: rotate(-2deg) scale(0.99); }
+  50%      { transform: rotate(2deg) scale(1.01, 0.98); }
+}
+
+/* Eye blinking */
+.bear-eyes-happy,
+.bear-eyes-sleep {
+  display: none;
+}
+
+.bear-root.is-happy .bear-eyes-normal,
+.bear-root.is-sleepy .bear-eyes-normal {
+  display: none;
+}
+
+.bear-root.is-happy .bear-eyes-happy {
+  display: inline;
+}
+
+.bear-root.is-sleepy .bear-eyes-sleep {
+  display: inline;
+}
+
+/* Hide / tuck micro button (appears softly on hover) */
+.bear-hide-btn {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(12, 12, 19, 0.92);
+  color: #d4d4d8;
+  font-size: 11px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.bear-sprite-wrap:hover .bear-hide-btn,
+.bear-sprite-wrap:focus-within .bear-hide-btn {
+  opacity: 1;
+}
+
+.bear-hide-btn:hover {
+  background: rgba(var(--accent-rgb, 239, 68, 68), 0.9);
+  color: #fff;
+}
+
+/* Minimized tiny wake-up pill */
+.bear-wake-btn {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 44;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 12, 20, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f4f4f6;
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.bear-wake-btn:hover {
+  opacity: 1;
+  transform: scale(1.08);
+  border-color: rgba(var(--accent-rgb, 239, 68, 68), 0.55);
+}
+
+/* Floating hearts / notes / zZz */
+.bear-fx {
+  position: fixed;
+  pointer-events: none;
+  z-index: 46;
+  font-size: 14px;
+  font-weight: 700;
+  animation: bearFxUp 1.1s ease-out forwards;
+}
+
+@keyframes bearFxUp {
+  0%   { opacity: 1; transform: translate(0, 0) scale(0.7); }
+  100% { opacity: 0; transform: translate(var(--dx, 10px), -38px) scale(1.2); }
+}
+
+/* Mobile safety: move up above the centered bottom audio player on home page */
+@media (max-width: 640px) {
+  .bear-root {
+    left: 10px;
+    bottom: 84px;
+    transform: scale(0.84);
+    transform-origin: left bottom;
+  }
+  .bear-root.is-ducked {
+    transform: translateY(10px) scale(0.75);
+  }
+  .bear-wake-btn {
+    left: 10px;
+    bottom: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bear-svg,
+  .bear-fx {
+    animation: none !important;
+  }
+}

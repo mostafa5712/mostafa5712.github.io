@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Arena — @mostafa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <link rel="stylesheet" href="../mascot.css" />
+  <style>
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+    .kpi span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .kpi strong {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+    }
+    .words-box {
+      padding: 22px;
+      border-radius: 14px;
+      background: rgba(7, 7, 12, 0.8);
+      border: 1px solid rgba(var(--accent-rgb), 0.25);
+      font-family: var(--font-mono);
+      font-size: clamp(1.1rem, 2.4vw, 1.38rem);
+      line-height: 1.9;
+      min-height: 140px;
+      margin-bottom: 14px;
+      user-select: none;
+      letter-spacing: 0.02em;
+    }
+    .words-box.is-rtl {
+      font-family: "Cairo", var(--font-sans);
+      direction: rtl;
+      text-align: right;
+      font-size: 1.45rem;
+      line-height: 2.1;
+    }
+    .ch { color: rgba(161, 161, 170, 0.55); }
+    .ch.ok { color: #f4f4f6; }
+    .ch.err { color: #ef4444; background: rgba(239, 68, 68, 0.2); border-radius: 3px; }
+    .ch.cur { border-bottom: 2.5px solid var(--accent); color: #fff; }
+    .result-chart {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.028);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    @media (max-width: 640px) {
+      .hud { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../../">← <span class="nav-brand">@mostafa</span></a>
+      <a class="nav-pill" href="../">Projects</a>
+    </div>
+    <div class="proj-nav-right">
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">⌨️ Speed Test</span>
+      <h1 class="proj-title">Typing Arena</h1>
+      <p class="proj-subtitle">Minimalist Monkeytype-inspired typing test supporting both English and Arabic (RTL), live WPM/accuracy tracking, speed chart & personal bests.</p>
+    </header>
+
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;" id="langs">
+          <button class="chip is-active" data-lang="en">English</button>
+          <button class="chip" data-lang="ar">العربية</button>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;" id="durs">
+          <button class="chip" data-dur="15">15s</button>
+          <button class="chip is-active" data-dur="30">30s</button>
+          <button class="chip" data-dur="60">60s</button>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-new">New Test</button>
+      </div>
+
+      <div class="hud">
+        <div class="kpi"><span>WPM</span><strong id="k-wpm">0</strong></div>
+        <div class="kpi"><span>Accuracy</span><strong id="k-acc">100%</strong></div>
+        <div class="kpi"><span>Time</span><strong id="k-time">30s</strong></div>
+        <div class="kpi"><span>Best WPM</span><strong id="k-best">0</strong></div>
+      </div>
+
+      <div class="words-box" id="words-box"></div>
+      <input type="text" id="type-input" class="input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Start typing here to begin the timer..." />
+
+      <div class="result-chart" id="chart-wrap" hidden>
+        <div class="panel-title" style="margin-bottom:8px;">Speed Over Time (WPM)</div>
+        <svg id="chart-svg" viewBox="0 0 600 130" style="width:100%;height:auto;display:block;"></svg>
+      </div>
+    </section>
+
+    <footer class="proj-footer">
+      <span>Best WPM saved per language & duration in browser</span>
+      <a href="../">← All Projects</a>
+    </footer>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="../mascot.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      const EN_WORDS = "code clean focus build night music pixel glass frame light dark speed aim flick round win rank team play map smoke flash design style tool fast web page html css script modern audio track spark glow moon star space orbit cyber quiet smart simple sharp".split(" ");
+      const AR_WORDS = "برمجة تصميم موقع سريع جميل تطوير صفحة بسيطة لعبة تركيز موسيقى ليل هادئ قمر نجمة نجاح كود نظيف خطوة جديدة مشروع مميز شاشة داكنة هدف واضح دقة سرعة ممارسة مستمرة مستقبل مشرق وقت العمل قهوة ساخنة".split(" ");
+
+      const wordsBox = document.getElementById("words-box");
+      const input = document.getElementById("type-input");
+      const chartWrap = document.getElementById("chart-wrap");
+      const chartSvg = document.getElementById("chart-svg");
+
+      let lang = "en";
+      let dur = 30;
+      let targetText = "";
+      let started = false;
+      let finished = false;
+      let remain = 30;
+      let timerId = null;
+      let samples = [];
+
+      const bestKey = () => `typing_best_${lang}_${dur}`;
+      const getBest = () => Number(localStorage.getItem(bestKey()) || 0);
+
+      function buildText() {
+        const src = lang === "ar" ? AR_WORDS : EN_WORDS;
+        const arr = [];
+        for (let i = 0; i < 38; i++) arr.push(src[Math.floor(Math.random() * src.length)]);
+        return arr.join(" ");
+      }
+
+      function renderChars(val) {
+        wordsBox.innerHTML = "";
+        wordsBox.classList.toggle("is-rtl", lang === "ar");
+        input.dir = lang === "ar" ? "rtl" : "ltr";
+        for (let i = 0; i < targetText.length; i++) {
+          const sp = document.createElement("span");
+          sp.className = "ch";
+          sp.textContent = targetText[i];
+          if (i < val.length) sp.classList.add(val[i] === targetText[i] ? "ok" : "err");
+          else if (i === val.length) sp.classList.add("cur");
+          wordsBox.appendChild(sp);
+        }
+      }
+
+      function calcStats() {
+        const val = input.value;
+        let ok = 0;
+        for (let i = 0; i < val.length; i++) if (val[i] === targetText[i]) ok++;
+        const elapsed = Math.max(1, dur - remain);
+        const wpm = started ? Math.round((ok / 5) / (elapsed / 60)) : 0;
+        const acc = val.length ? Math.round((ok / val.length) * 100) : 100;
+        return { wpm, acc };
+      }
+
+      function renderChart() {
+        if (samples.length < 2) return;
+        chartWrap.hidden = false;
+        const max = Math.max(30, ...samples);
+        const W = 600, H = 130, P = 14;
+        const pts = samples.map((v, i) => {
+          const x = P + (i / (samples.length - 1)) * (W - P * 2);
+          const y = H - P - (v / max) * (H - P * 2);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        const accColor = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#ef4444";
+        chartSvg.innerHTML = `
+          <polyline fill="none" stroke="${accColor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+          <text x="${P}" y="12" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="11">peak: ${Math.max(...samples)} WPM</text>
+        `;
+      }
+
+      function finish() {
+        finished = true;
+        clearInterval(timerId);
+        input.disabled = true;
+        const { wpm, acc } = calcStats();
+        if (wpm > getBest()) localStorage.setItem(bestKey(), String(wpm));
+        document.getElementById("k-wpm").textContent = String(wpm);
+        document.getElementById("k-acc").textContent = `${acc}%`;
+        document.getElementById("k-best").textContent = String(getBest());
+        renderChart();
+        PROJ.toast(`Done! ${wpm} WPM · ${acc}% acc`);
+      }
+
+      function reset() {
+        clearInterval(timerId);
+        started = false;
+        finished = false;
+        remain = dur;
+        samples = [];
+        targetText = buildText();
+        input.disabled = false;
+        input.value = "";
+        chartWrap.hidden = true;
+        document.getElementById("k-wpm").textContent = "0";
+        document.getElementById("k-acc").textContent = "100%";
+        document.getElementById("k-time").textContent = `${dur}s`;
+        document.getElementById("k-best").textContent = String(getBest());
+        renderChars("");
+      }
+
+      input.addEventListener("input", () => {
+        if (finished) return;
+        if (!started && input.value.length > 0) {
+          started = true;
+          timerId = setInterval(() => {
+            remain--;
+            document.getElementById("k-time").textContent = `${Math.max(0, remain)}s`;
+            const { wpm, acc } = calcStats();
+            document.getElementById("k-wpm").textContent = String(wpm);
+            document.getElementById("k-acc").textContent = `${acc}%`;
+            samples.push(wpm);
+            if (remain <= 0) finish();
+          }, 1000);
+        }
+        renderChars(input.value);
+        if (input.value.length >= targetText.length) finish();
+      });
+
+      document.querySelectorAll("#langs .chip").forEach((b) => b.onclick = () => {
+        document.querySelectorAll("#langs .chip").forEach((c) => c.classList.remove("is-active"));
+        b.classList.add("is-active");
+        lang = b.dataset.lang;
+        reset();
+      });
+      document.querySelectorAll("#durs .chip").forEach((b) => b.onclick = () => {
+        document.querySelectorAll("#durs .chip").forEach((c) => c.classList.remove("is-active"));
+        b.classList.add("is-active");
+        dur = Number(b.dataset.dur);
+        reset();
+      });
+      document.getElementById("btn-new").onclick = () => { reset(); input.focus(); };
+
+      reset();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Snippet Studio — @mostafa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <link rel="stylesheet" href="../mascot.css" />
+  <style>
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(270px, 0.82fr);
+      gap: 18px;
+      align-items: start;
+    }
+    #snap-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .bg-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .bg-sw {
+      width: 34px;
+      height: 26px;
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+    }
+    .bg-sw.is-active {
+      border-color: #fff;
+      transform: scale(1.08);
+    }
+    @media (max-width: 880px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../../">← <span class="nav-brand">@mostafa</span></a>
+      <a class="nav-pill" href="../">Projects</a>
+    </div>
+    <div class="proj-nav-right">
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">📸 Code Shot Studio</span>
+      <h1 class="proj-title">Code Snippet Studio</h1>
+      <p class="proj-subtitle">Turn any JS, Python, HTML, or CSS snippet into a sharp, shareable macOS-framed PNG image — inspired by Carbon & Ray.so.</p>
+    </header>
+
+    <section class="studio-grid">
+      <div class="panel">
+        <canvas id="snap-canvas" width="1200" height="680"></canvas>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+          <button class="btn btn-primary" id="btn-export">Download PNG</button>
+          <button class="btn" id="btn-copy-code">Copy Code</button>
+        </div>
+      </div>
+
+      <div class="panel" style="display:flex;flex-direction:column;gap:13px;">
+        <div class="field">
+          <label><span>Window Title</span></label>
+          <input class="input" id="s-title" value="app.js" />
+        </div>
+        <div class="field">
+          <label><span>Gradient Theme</span></label>
+          <div class="bg-swatches" id="swatches"></div>
+        </div>
+        <div class="field">
+          <label><span>Padding</span><span id="v-pad">56px</span></label>
+          <input type="range" class="slider" id="s-pad" min="24" max="96" value="56" />
+        </div>
+        <div class="field">
+          <label><span>Font Size</span><span id="v-fs">20px</span></label>
+          <input type="range" class="slider" id="s-fs" min="14" max="28" value="20" />
+        </div>
+        <label class="switch-row"><span>Show Line Numbers</span><input type="checkbox" id="s-ln" checked /></label>
+        <div class="field">
+          <label><span>Source Code</span></label>
+          <textarea class="textarea" id="s-code" style="min-height:210px;">// Live bio-link status badge
+const profile = {
+  name: "mostafa",
+  city: "el-mahalla el-kubra",
+  game: "VALORANT",
+  online: true,
+};
+
+function greet(user) {
+  return `@${user.name} · ${user.game}`;
+}
+
+console.log(greet(profile));</textarea>
+        </div>
+      </div>
+    </section>
+
+    <footer class="proj-footer">
+      <span>100% browser Canvas rendering · Crisp Retina PNG export</span>
+      <a href="../">← All Projects</a>
+    </footer>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="../mascot.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      const canvas = document.getElementById("snap-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const BGS = [
+        ["Bloodmoon", "#7f1d1d", "#1e1b4b"],
+        ["Crimson", "#dc2626", "#a78bfa"],
+        ["Violet", "#4c1d95", "#0ea5e9"],
+        ["Midnight", "#0f172a", "#312e81"],
+        ["Emerald", "#065f46", "#0e7490"],
+        ["Sunset", "#be123c", "#ea580c"],
+      ];
+      let bgIdx = 1;
+
+      const KEYWORDS = /\b(const|let|var|function|return|if|else|for|while|import|export|from|def|class|async|await|try|catch|true|false|null|None|print|console)\b/;
+
+      function tokenize(line) {
+        const out = [];
+        const re = /(\/\/.*$|#.*$|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[^\s]+|\s+)/g;
+        let m;
+        while ((m = re.exec(line)) !== null) {
+          const tok = m[0];
+          let color = "#e4e4e7";
+          if (/^(\/\/|#)/.test(tok)) color = "#6b7280";
+          else if (/^["'`]/.test(tok)) color = "#86efac";
+          else if (/^\d/.test(tok)) color = "#fbbf24";
+          else if (KEYWORDS.test(tok)) color = "#c084fc";
+          else if (/^[{}()[\].,:;+\-*/=<>!&|]+$/.test(tok)) color = "#94a3b8";
+          out.push([tok, color]);
+        }
+        return out;
+      }
+
+      function rrect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function render() {
+        const code = document.getElementById("s-code").value || "";
+        const title = document.getElementById("s-title").value || "snippet.js";
+        const pad = Number(document.getElementById("s-pad").value);
+        const fs = Number(document.getElementById("s-fs").value);
+        const showLn = document.getElementById("s-ln").checked;
+
+        document.getElementById("v-pad").textContent = `${pad}px`;
+        document.getElementById("v-fs").textContent = `${fs}px`;
+
+        const lines = code.split("\n");
+        const lh = Math.round(fs * 1.62);
+        const winH = 56 + 24 + lines.length * lh + 28;
+        const H = Math.max(360, pad * 2 + winH);
+        const W = 1200;
+        if (canvas.height !== H) canvas.height = H;
+
+        const [, c1, c2] = BGS[bgIdx];
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(1, c2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft shadow
+        const wx = pad, wy = pad, ww = W - pad * 2, wh = H - pad * 2;
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.65)";
+        ctx.shadowBlur = 42;
+        ctx.shadowOffsetY = 20;
+        ctx.fillStyle = "rgba(11, 11, 18, 0.94)";
+        rrect(wx, wy, ww, wh, 18);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        ctx.lineWidth = 1.5;
+        rrect(wx, wy, ww, wh, 18);
+        ctx.stroke();
+
+        // macOS window dots
+        [["#ff5f56", 26], ["#ffbd2e", 48], ["#27c93f", 70]].forEach(([col, dx]) => {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(wx + dx, wy + 28, 7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Window title
+        ctx.fillStyle = "rgba(212,212,216,0.75)";
+        ctx.font = "500 15px JetBrains Mono, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(title, W / 2, wy + 33);
+        ctx.textAlign = "left";
+
+        // Hairline under header
+        ctx.strokeStyle = "rgba(255,255,255,0.07)";
+        ctx.beginPath();
+        ctx.moveTo(wx, wy + 52);
+        ctx.lineTo(wx + ww, wy + 52);
+        ctx.stroke();
+
+        // Code lines
+        ctx.font = `500 ${fs}px "JetBrains Mono", Consolas, monospace`;
+        const lnW = showLn ? Math.max(38, String(lines.length).length * fs * 0.72 + 24) : 0;
+        lines.forEach((line, i) => {
+          const y = wy + 80 + i * lh + fs * 0.25;
+          if (showLn) {
+            ctx.fillStyle = "rgba(113,113,122,0.75)";
+            ctx.fillText(String(i + 1).padStart(String(lines.length).length, " "), wx + 22, y);
+          }
+          let x = wx + 26 + lnW;
+          tokenize(line).forEach(([tok, col]) => {
+            ctx.fillStyle = col;
+            ctx.fillText(tok, x, y);
+            x += ctx.measureText(tok).width;
+          });
+        });
+
+        // Subtle watermark
+        ctx.fillStyle = "rgba(255,255,255,0.28)";
+        ctx.font = "500 12px JetBrains Mono, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText("mostafa5712.github.io", wx + ww - 20, wy + wh - 14);
+        ctx.textAlign = "left";
+      }
+
+      const swEl = document.getElementById("swatches");
+      BGS.forEach(([name, c1, c2], i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `bg-sw${i === bgIdx ? " is-active" : ""}`;
+        b.title = name;
+        b.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+        b.onclick = () => {
+          bgIdx = i;
+          document.querySelectorAll(".bg-sw").forEach((s, j) => s.classList.toggle("is-active", i === j));
+          render();
+        };
+        swEl.appendChild(b);
+      });
+
+      ["s-title", "s-pad", "s-fs", "s-ln", "s-code"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", render);
+      });
+
+      document.getElementById("btn-copy-code").onclick = () => PROJ.copy(document.getElementById("s-code").value, "Code copied!");
+      document.getElementById("btn-export").onclick = () => {
+        const a = document.createElement("a");
+        a.download = `${(document.getElementById("s-title").value || "code").replace(/[^a-z0-9._-]/gi, "-")}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        PROJ.toast("Snippet PNG downloaded!");
+      };
+
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+      render();
+    })();
+  </script>
+</body>
+</html>

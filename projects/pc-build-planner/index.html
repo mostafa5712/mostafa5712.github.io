@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Build Planner — @mostafa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <link rel="stylesheet" href="../mascot.css" />
+  <style>
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .sum-box {
+      padding: 15px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .sum-box span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .sum-box strong {
+      display: block;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+    }
+    .warn-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+    }
+    .warn-box.is-ok {
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.1);
+      color: #bbf7d0;
+    }
+    .part-row {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr) 110px;
+      gap: 12px;
+      align-items: center;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.028);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .part-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .part-price {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    @media (max-width: 720px) {
+      .summary-strip { grid-template-columns: repeat(2, 1fr); }
+      .part-row { grid-template-columns: 1fr; gap: 6px; }
+      .part-price { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../../">← <span class="nav-brand">@mostafa</span></a>
+      <a class="nav-pill" href="../">Projects</a>
+    </div>
+    <div class="proj-nav-right">
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">🖥️ Rig Builder</span>
+      <h1 class="proj-title">PC Build Planner</h1>
+      <p class="proj-subtitle">Plan your next gaming PC with automatic socket & PSU wattage checks, live USD ↔ EGP budget conversion, saved builds, and text/JSON export.</p>
+    </header>
+
+    <div class="summary-strip">
+      <div class="sum-box"><span>Total (USD)</span><strong id="t-usd">$0</strong></div>
+      <div class="sum-box"><span>Total (EGP)</span><strong id="t-egp">0 EGP</strong></div>
+      <div class="sum-box"><span>Est. Wattage</span><strong id="t-watt">0W</strong></div>
+      <div class="sum-box"><span>Recommended PSU</span><strong id="t-rec">0W</strong></div>
+    </div>
+
+    <div class="warn-box is-ok" id="compat-box">✓ All selected components look compatible.</div>
+
+    <section class="panel" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div class="field" style="flex-direction:row;align-items:center;gap:8px;">
+          <label style="white-space:nowrap;"><span>USD → EGP Rate:</span></label>
+          <input class="input" id="rate" type="number" step="0.5" value="50" style="width:92px;padding:6px 9px;" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btn-copy-txt">Copy Build</button>
+          <button class="btn btn-primary btn-sm" id="btn-copy-json">Export JSON</button>
+        </div>
+      </div>
+
+      <div id="parts-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <footer class="proj-footer">
+      <span>Estimated prices in USD — adjust the EGP rate anytime · Build auto-saves locally</span>
+      <a href="../">← All Projects</a>
+    </footer>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script src="../mascot.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      const STORE_KEY = "pc_build_v1";
+
+      const CATALOG = {
+        CPU: [
+          { name: "AMD Ryzen 5 5600", usd: 115, watt: 65, socket: "AM4" },
+          { name: "AMD Ryzen 5 7600", usd: 195, watt: 65, socket: "AM5" },
+          { name: "AMD Ryzen 7 7800X3D", usd: 380, watt: 120, socket: "AM5" },
+          { name: "Intel Core i5-12400F", usd: 110, watt: 65, socket: "LGA1700" },
+          { name: "Intel Core i5-14600KF", usd: 255, watt: 125, socket: "LGA1700" },
+        ],
+        Motherboard: [
+          { name: "B550M Pro4 (AM4 / DDR4)", usd: 95, watt: 35, socket: "AM4" },
+          { name: "B650M Gaming Plus (AM5 / DDR5)", usd: 145, watt: 40, socket: "AM5" },
+          { name: "B760M DS3H (LGA1700 / DDR4)", usd: 115, watt: 40, socket: "LGA1700" },
+        ],
+        GPU: [
+          { name: "RTX 3060 12GB", usd: 265, watt: 170 },
+          { name: "RX 6600 8GB", usd: 195, watt: 132 },
+          { name: "RTX 4060 8GB", usd: 295, watt: 115 },
+          { name: "RTX 4070 Super 12GB", usd: 590, watt: 220 },
+          { name: "RX 7800 XT 16GB", usd: 495, watt: 263 },
+        ],
+        RAM: [
+          { name: "16GB DDR4 3200MHz", usd: 38, watt: 8 },
+          { name: "32GB DDR4 3600MHz", usd: 62, watt: 12 },
+          { name: "32GB DDR5 6000MHz", usd: 98, watt: 12 },
+        ],
+        SSD: [
+          { name: "500GB NVMe Gen3", usd: 36, watt: 5 },
+          { name: "1TB NVMe Gen4", usd: 68, watt: 6 },
+          { name: "2TB NVMe Gen4", usd: 128, watt: 7 },
+        ],
+        PSU: [
+          { name: "550W 80+ Bronze", usd: 52, capacity: 550 },
+          { name: "650W 80+ Bronze", usd: 68, capacity: 650 },
+          { name: "750W 80+ Gold", usd: 98, capacity: 750 },
+          { name: "850W 80+ Gold", usd: 124, capacity: 850 },
+        ],
+        Case: [
+          { name: "Mid-Tower Airflow Mesh", usd: 62, watt: 15 },
+          { name: "Dual-Chamber Panoramic", usd: 92, watt: 20 },
+          { name: "Compact mATX Dark Glass", usd: 54, watt: 12 },
+        ],
+      };
+
+      let picks = { CPU: 1, Motherboard: 1, GPU: 2, RAM: 2, SSD: 1, PSU: 1, Case: 0 };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        if (saved && typeof saved === "object") picks = { ...picks, ...saved };
+      } catch (_) {}
+
+      const listEl = document.getElementById("parts-list");
+      const rateEl = document.getElementById("rate");
+
+      function getSelected() {
+        const sel = {};
+        Object.keys(CATALOG).forEach((k) => {
+          const arr = CATALOG[k];
+          sel[k] = arr[picks[k]] || arr[0];
+        });
+        return sel;
+      }
+
+      function render() {
+        const rate = Math.max(1, Number(rateEl.value) || 50);
+        const sel = getSelected();
+
+        listEl.innerHTML = "";
+        Object.keys(CATALOG).forEach((cat) => {
+          const row = document.createElement("div");
+          row.className = "part-row";
+          const label = document.createElement("div");
+          label.className = "part-label";
+          label.textContent = cat;
+
+          const select = document.createElement("select");
+          select.className = "select";
+          CATALOG[cat].forEach((item, i) => {
+            const o = document.createElement("option");
+            o.value = String(i);
+            o.textContent = item.name;
+            if (i === picks[cat]) o.selected = true;
+            select.appendChild(o);
+          });
+          select.onchange = () => {
+            picks[cat] = Number(select.value);
+            localStorage.setItem(STORE_KEY, JSON.stringify(picks));
+            render();
+          };
+
+          const price = document.createElement("div");
+          price.className = "part-price";
+          price.textContent = `$${sel[cat].usd}`;
+
+          row.append(label, select, price);
+          listEl.appendChild(row);
+        });
+
+        const totalUsd = Object.values(sel).reduce((a, p) => a + p.usd, 0);
+        const estWatt = Object.values(sel).reduce((a, p) => a + (p.watt || 0), 0);
+        const recPsu = Math.ceil((estWatt * 1.35) / 50) * 50;
+        const psuCap = sel.PSU.capacity || 0;
+
+        document.getElementById("t-usd").textContent = `$${totalUsd.toLocaleString()}`;
+        document.getElementById("t-egp").textContent = `${Math.round(totalUsd * rate).toLocaleString()} EGP`;
+        document.getElementById("t-watt").textContent = `${estWatt}W`;
+        document.getElementById("t-rec").textContent = `${recPsu}W`;
+
+        const warnings = [];
+        if (sel.CPU.socket !== sel.Motherboard.socket) {
+          warnings.push(`⚠ Socket mismatch: CPU (${sel.CPU.socket}) ≠ Motherboard (${sel.Motherboard.socket}).`);
+        }
+        if (psuCap < recPsu) {
+          warnings.push(`⚠ PSU (${psuCap}W) may be tight for ${estWatt}W load — recommended ${recPsu}W+.`);
+        }
+        const box = document.getElementById("compat-box");
+        if (warnings.length) {
+          box.className = "warn-box";
+          box.textContent = warnings.join("  ");
+        } else {
+          box.className = "warn-box is-ok";
+          box.textContent = `✓ Compatible build! ${sel.CPU.socket} socket matched · PSU headroom looks safe (${psuCap}W vs ${recPsu}W recommended).`;
+        }
+      }
+
+      rateEl.addEventListener("input", render);
+
+      document.getElementById("btn-copy-txt").onclick = () => {
+        const rate = Math.max(1, Number(rateEl.value) || 50);
+        const sel = getSelected();
+        const totalUsd = Object.values(sel).reduce((a, p) => a + p.usd, 0);
+        const lines = Object.entries(sel).map(([k, v]) => `${k}: ${v.name} ($${v.usd})`);
+        lines.push(`---\nTotal: $${totalUsd} (~${Math.round(totalUsd * rate).toLocaleString()} EGP)`);
+        PROJ.copy(lines.join("\n"), "Build list copied!");
+      };
+
+      document.getElementById("btn-copy-json").onclick = () => {
+        PROJ.copy(JSON.stringify(getSelected(), null, 2), "Build JSON copied!");
+      };
+
+      render();
+    })();
+  </script>
+</body>
+</html>

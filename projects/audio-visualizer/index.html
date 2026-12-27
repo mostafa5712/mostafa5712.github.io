@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio Visualizer — @mostafa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <link rel="stylesheet" href="../mascot.css" />
+  <style>
+    .viz-box {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      background: #06060b;
+      aspect-ratio: 16 / 8.5;
+      min-height: 290px;
+      margin-bottom: 16px;
+    }
+    #viz-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .viz-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../../">← <span class="nav-brand">@mostafa</span></a>
+      <a class="nav-pill" href="../">Projects</a>
+    </div>
+    <div class="proj-nav-right">
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">🌊 Web Audio Spectrum</span>
+      <h1 class="proj-title">Audio Visualizer</h1>
+      <p class="proj-subtitle">Real-time FFT spectrum visualizer powered by Web Audio API. Play <strong>Mockingbird</strong> right away or upload any local audio file from your device.</p>
+    </header>
+
+    <section class="panel">
+      <div class="viz-box">
+        <canvas id="viz-canvas"></canvas>
+      </div>
+
+      <div class="viz-bar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-primary" id="btn-play">▶ Play Mockingbird</button>
+          <label class="btn btn-sm file-label">
+            Upload Audio
+            <input type="file" id="file-in" accept="audio/*" hidden />
+          </label>
+        </div>
+
+        <div style="display:flex;gap:7px;flex-wrap:wrap;" id="modes">
+          <button class="chip is-active" data-mode="radial">Radial Ring</button>
+          <button class="chip" data-mode="bars">Bars</button>
+          <button class="chip" data-mode="wave">Wave</button>
+        </div>
+      </div>
+
+      <div class="seek-row">
+        <span id="t-cur">0:00</span>
+        <input type="range" class="slider" id="seek" min="0" max="100" value="0" style="flex:1;" />
+        <span id="t-dur">0:00</span>
+        <span style="margin-left:8px;">Vol</span>
+        <input type="range" class="slider" id="vol" min="0" max="1" step="0.02" value="0.55" style="width:90px;" />
+      </div>
+      <div id="track-name" style="margin-top:8px;font-family:var(--font-mono);font-size:0.74rem;color:var(--muted);">Ready · Mockingbird — Eminem</div>
+    </section>
+
+    <footer class="proj-footer">
+      <span>100% local Web Audio decoding — files never leave your device</span>
+      <a href="../">← All Projects</a>
+    </footer>
+  </main>
+
+  <audio id="viz-audio" src="../../assets/music.mp3" crossorigin="anonymous"></audio>
+
+  <script src="../shared.js"></script>
+  <script src="../mascot.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      const canvas = document.getElementById("viz-canvas");
+      const ctx = canvas.getContext("2d");
+      const audio = document.getElementById("viz-audio");
+      const btnPlay = document.getElementById("btn-play");
+      const seek = document.getElementById("seek");
+      const vol = document.getElementById("vol");
+      const trackName = document.getElementById("track-name");
+
+      let mode = "radial";
+      let ac = null, analyser = null, data = null, waveData = null, sourceConnected = false;
+
+      audio.volume = Number(vol.value);
+
+      function fmt(s) {
+        if (!Number.isFinite(s)) return "0:00";
+        const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+        return `${m}:${String(sec).padStart(2, "0")}`;
+      }
+
+      function setupAudio() {
+        if (sourceConnected) {
+          if (ac && ac.state === "suspended") ac.resume();
+          return;
+        }
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = ac.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.82;
+        const src = ac.createMediaElementSource(audio);
+        src.connect(analyser);
+        analyser.connect(ac.destination);
+        data = new Uint8Array(analyser.frequencyBinCount);
+        waveData = new Uint8Array(analyser.fftSize);
+        sourceConnected = true;
+      }
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(r.width * dpr);
+        canvas.height = Math.round(r.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function colors() {
+        const cs = getComputedStyle(document.documentElement);
+        return [
+          cs.getPropertyValue("--accent").trim() || "#ef4444",
+          cs.getPropertyValue("--accent-2").trim() || "#a78bfa",
+        ];
+      }
+
+      function draw() {
+        requestAnimationFrame(draw);
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const [c1, c2] = colors();
+
+        ctx.fillStyle = "rgba(6, 6, 11, 0.34)";
+        ctx.fillRect(0, 0, w, h);
+
+        if (!analyser || audio.paused) {
+          // Calm ambient idle rings
+          ctx.strokeStyle = c1 + "55";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.22 + Math.sin(Date.now() * 0.002) * 6, 0, Math.PI * 2);
+          ctx.stroke();
+          return;
+        }
+
+        analyser.getByteFrequencyData(data);
+        const bass = data.slice(0, 10).reduce((a, b) => a + b, 0) / 10 / 255;
+
+        if (mode === "bars") {
+          const count = 64;
+          const bw = w / count;
+          for (let i = 0; i < count; i++) {
+            const v = data[i] / 255;
+            const bh = Math.max(4, v * h * 0.78);
+            const g = ctx.createLinearGradient(0, h, 0, h - bh);
+            g.addColorStop(0, c1);
+            g.addColorStop(1, c2);
+            ctx.fillStyle = g;
+            ctx.fillRect(i * bw + 2, h - bh, Math.max(2, bw - 4), bh);
+          }
+        } else if (mode === "wave") {
+          analyser.getByteTimeDomainData(waveData);
+          const g = ctx.createLinearGradient(0, 0, w, 0);
+          g.addColorStop(0, c2);
+          g.addColorStop(0.5, c1);
+          g.addColorStop(1, c2);
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 3;
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = c1;
+          ctx.beginPath();
+          for (let i = 0; i < waveData.length; i++) {
+            const x = (i / (waveData.length - 1)) * w;
+            const y = (waveData[i] / 255) * h;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Radial spectrum ring
+          const cx = w / 2, cy = h / 2;
+          const baseR = Math.min(w, h) * 0.22 + bass * 22;
+
+          const halo = ctx.createRadialGradient(cx, cy, baseR * 0.4, cx, cy, baseR * 1.9);
+          halo.addColorStop(0, c1 + "55");
+          halo.addColorStop(1, "transparent");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseR * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+
+          const bars = 72;
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = "round";
+          for (let i = 0; i < bars; i++) {
+            const v = data[i % data.length] / 255;
+            const ang = (i / bars) * Math.PI * 2 - Math.PI / 2;
+            const len = 8 + v * Math.min(w, h) * 0.22;
+            ctx.strokeStyle = i % 2 === 0 ? c1 : c2;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
+            ctx.lineTo(cx + Math.cos(ang) * (baseR + len), cy + Math.sin(ang) * (baseR + len));
+            ctx.stroke();
+          }
+
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseR - 6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      btnPlay.onclick = async () => {
+        setupAudio();
+        if (audio.paused) {
+          await audio.play().catch(() => PROJ.toast("Could not start playback"));
+          btnPlay.textContent = "⏸ Pause";
+        } else {
+          audio.pause();
+          btnPlay.textContent = "▶ Play";
+        }
+      };
+
+      document.getElementById("file-in").addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        setupAudio();
+        audio.src = URL.createObjectURL(f);
+        trackName.textContent = `Loaded · ${f.name}`;
+        audio.play().catch(() => {});
+        btnPlay.textContent = "⏸ Pause";
+        PROJ.toast(`Playing ${f.name}`);
+      });
+
+      audio.addEventListener("timeupdate", () => {
+        document.getElementById("t-cur").textContent = fmt(audio.currentTime);
+        document.getElementById("t-dur").textContent = fmt(audio.duration);
+        if (audio.duration) seek.value = String((audio.currentTime / audio.duration) * 100);
+      });
+
+      seek.addEventListener("input", () => {
+        if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+      });
+      vol.addEventListener("input", () => { audio.volume = Number(vol.value); });
+
+      document.querySelectorAll("#modes .chip").forEach((b) => b.onclick = () => {
+        document.querySelectorAll("#modes .chip").forEach((c) => c.classList.remove("is-active"));
+        b.classList.add("is-active");
+        mode = b.dataset.mode;
+      });
+
+      window.addEventListener("resize", resize);
+      resize();
+      draw();
+    })();
+  </script>
+</body>
+</html>
