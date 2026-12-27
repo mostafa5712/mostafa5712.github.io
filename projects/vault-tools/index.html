@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vault Tools — @mostafa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+    .tool-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pw-display {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(6, 6, 10, 0.85);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      word-break: break-all;
+      letter-spacing: 0.04em;
+    }
+    .meter {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .grad-preview {
+      height: 140px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .regex-out {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(6, 6, 10, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .regex-out mark {
+      background: rgba(var(--accent-rgb), 0.35);
+      color: #fff;
+      border-radius: 4px;
+      padding: 1px 3px;
+    }
+    .status-line {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../../">← <span class="nav-brand">@mostafa</span></a>
+      <a class="nav-pill" href="../">Projects</a>
+    </div>
+    <div class="proj-nav-right">
+      <span class="nav-pill hide-mobile">100% Client-Side</span>
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">🔐 Dev Toolbox</span>
+      <h1 class="proj-title">Vault Tools</h1>
+      <p class="proj-subtitle">Ad-free developer utilities running 100% locally inside your browser — nothing you type ever leaves your device.</p>
+    </header>
+
+    <div class="tabs" id="tabs">
+      <button class="chip is-active" data-tab="pw">Password</button>
+      <button class="chip" data-tab="json">JSON Formatter</button>
+      <button class="chip" data-tab="enc">Base64 / URL</button>
+      <button class="chip" data-tab="grad">Color / Gradient</button>
+      <button class="chip" data-tab="hash">SHA Hash</button>
+      <button class="chip" data-tab="regex">Regex Tester</button>
+    </div>
+
+    <!-- 1. Password Generator -->
+    <section class="panel tool-pane" data-pane="pw">
+      <div class="pw-display" id="pw-out"></div>
+      <div class="meter"><div class="meter-fill" id="pw-meter"></div></div>
+      <div class="status-line" id="pw-strength"></div>
+      <div class="field">
+        <label><span>Length</span><span id="pw-len-val">20</span></label>
+        <input type="range" class="slider" id="pw-len" min="8" max="64" value="20" />
+      </div>
+      <div class="grid-2">
+        <label class="switch-row"><span>Uppercase (A–Z)</span><input type="checkbox" id="pw-up" checked /></label>
+        <label class="switch-row"><span>Lowercase (a–z)</span><input type="checkbox" id="pw-lo" checked /></label>
+        <label class="switch-row"><span>Numbers (0–9)</span><input type="checkbox" id="pw-num" checked /></label>
+        <label class="switch-row"><span>Symbols (!@#$...)</span><input type="checkbox" id="pw-sym" checked /></label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="pw-gen">Generate New</button>
+        <button class="btn" id="pw-copy">Copy Password</button>
+      </div>
+    </section>
+
+    <!-- 2. JSON Formatter -->
+    <section class="panel tool-pane" data-pane="json" hidden>
+      <textarea class="textarea" id="json-in" style="min-height:200px;" placeholder='{"name":"mostafa","projects":6,"live":true}'></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" id="json-fmt">Format (2 spaces)</button>
+        <button class="btn btn-sm" id="json-min">Minify</button>
+        <button class="btn btn-sm" id="json-copy">Copy Result</button>
+      </div>
+      <div class="status-line" id="json-status">Paste any JSON above to validate, beautify, or minify.</div>
+    </section>
+
+    <!-- 3. Base64 / URL Encoder -->
+    <section class="panel tool-pane" data-pane="enc" hidden>
+      <textarea class="textarea" id="enc-in" placeholder="Type text (supports English & العربية UTF-8)..."></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" id="b64-enc">Base64 Encode</button>
+        <button class="btn btn-sm" id="b64-dec">Base64 Decode</button>
+        <button class="btn btn-sm" id="url-enc">URL Encode</button>
+        <button class="btn btn-sm" id="url-dec">URL Decode</button>
+        <button class="btn btn-sm" id="enc-copy">Copy Output</button>
+      </div>
+      <textarea class="textarea" id="enc-out" readonly placeholder="Output appears here..."></textarea>
+    </section>
+
+    <!-- 4. Color / Gradient Studio -->
+    <section class="panel tool-pane" data-pane="grad" hidden>
+      <div class="grad-preview" id="grad-prev"></div>
+      <div class="grid-2">
+        <div class="field"><label><span>Start Color</span><span id="g-c1-val">#ef4444</span></label><input type="color" id="g-c1" value="#ef4444" style="width:100%;height:40px;border:none;background:none;cursor:pointer;" /></div>
+        <div class="field"><label><span>End Color</span><span id="g-c2-val">#a78bfa</span></label><input type="color" id="g-c2" value="#a78bfa" style="width:100%;height:40px;border:none;background:none;cursor:pointer;" /></div>
+      </div>
+      <div class="field"><label><span>Angle</span><span id="g-ang-val">135°</span></label><input type="range" class="slider" id="g-ang" min="0" max="360" value="135" /></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="input" id="grad-css" readonly />
+        <button class="btn btn-primary btn-sm" id="grad-copy">Copy CSS</button>
+      </div>
+      <div class="status-line" id="rgb-readout"></div>
+    </section>
+
+    <!-- 5. SHA Hash Generator -->
+    <section class="panel tool-pane" data-pane="hash" hidden>
+      <textarea class="textarea" id="hash-in" placeholder="Enter text to hash using Web Crypto API..."></textarea>
+      <div class="field"><label><span>SHA-256</span></label><div style="display:flex;gap:8px;"><input class="input" id="h-256" readonly /><button class="btn btn-sm" data-copy-target="h-256">Copy</button></div></div>
+      <div class="field"><label><span>SHA-1</span></label><div style="display:flex;gap:8px;"><input class="input" id="h-1" readonly /><button class="btn btn-sm" data-copy-target="h-1">Copy</button></div></div>
+      <div class="field"><label><span>SHA-512</span></label><div style="display:flex;gap:8px;"><input class="input" id="h-512" readonly /><button class="btn btn-sm" data-copy-target="h-512">Copy</button></div></div>
+    </section>
+
+    <!-- 6. Regex Tester -->
+    <section class="panel tool-pane" data-pane="regex" hidden>
+      <div class="grid-2">
+        <div class="field"><label><span>Pattern</span></label><input class="input" id="rx-pat" value="\b[a-z]+5712\b" /></div>
+        <div class="field"><label><span>Flags</span></label><input class="input" id="rx-flags" value="gi" /></div>
+      </div>
+      <textarea class="textarea" id="rx-text" style="min-height:95px;">Check github.com/mostafa5712 and mostafa5712.github.io for live demos.</textarea>
+      <div class="status-line" id="rx-status"></div>
+      <div class="regex-out" id="rx-out"></div>
+    </section>
+
+    <footer class="proj-footer">
+      <span>Zero tracking · Zero ads · Powered by native browser Web Crypto</span>
+      <a href="../">← All Projects</a>
+    </footer>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // Tab switcher
+      document.querySelectorAll("#tabs .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#tabs .chip").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          const tab = btn.dataset.tab;
+          document.querySelectorAll("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== tab; });
+        });
+      });
+
+      // 1. Password Generator (CSPRNG)
+      function genPassword() {
+        const len = Number(document.getElementById("pw-len").value);
+        document.getElementById("pw-len-val").textContent = String(len);
+        let pool = "";
+        if (document.getElementById("pw-up").checked) pool += "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        if (document.getElementById("pw-lo").checked) pool += "abcdefghijkmnpqrstuvwxyz";
+        if (document.getElementById("pw-num").checked) pool += "23456789";
+        if (document.getElementById("pw-sym").checked) pool += "!@#$%^&*()-_=+[]{}?";
+        if (!pool) pool = "abcdefghijklmnopqrstuvwxyz";
+        const arr = new Uint32Array(len);
+        crypto.getRandomValues(arr);
+        let out = "";
+        for (let i = 0; i < len; i++) out += pool[arr[i] % pool.length];
+        document.getElementById("pw-out").textContent = out;
+        const bits = Math.round(len * Math.log2(pool.length));
+        const pct = Math.min(100, Math.round((bits / 128) * 100));
+        const fill = document.getElementById("pw-meter");
+        fill.style.width = `${pct}%`;
+        fill.style.background = bits < 50 ? "#ef4444" : bits < 80 ? "#f59e0b" : "#22c55e";
+        document.getElementById("pw-strength").textContent = `Entropy: ~${bits} bits (${bits < 50 ? "Weak" : bits < 80 ? "Good" : "Strong"})`;
+      }
+      ["pw-len", "pw-up", "pw-lo", "pw-num", "pw-sym"].forEach((id) => document.getElementById(id).addEventListener("input", genPassword));
+      document.getElementById("pw-gen").addEventListener("click", genPassword);
+      document.getElementById("pw-copy").addEventListener("click", () => PROJ.copy(document.getElementById("pw-out").textContent, "Password copied!"));
+      genPassword();
+
+      // 2. JSON Formatter
+      const jsonIn = document.getElementById("json-in");
+      const jsonSt = document.getElementById("json-status");
+      function runJson(spaces) {
+        try {
+          const obj = JSON.parse(jsonIn.value);
+          jsonIn.value = JSON.stringify(obj, null, spaces);
+          jsonSt.textContent = `Valid JSON (${jsonIn.value.length.toLocaleString()} chars)`;
+          jsonSt.style.color = "#22c55e";
+        } catch (err) {
+          jsonSt.textContent = `Invalid JSON: ${err.message}`;
+          jsonSt.style.color = "#ef4444";
+        }
+      }
+      document.getElementById("json-fmt").addEventListener("click", () => runJson(2));
+      document.getElementById("json-min").addEventListener("click", () => runJson(0));
+      document.getElementById("json-copy").addEventListener("click", () => PROJ.copy(jsonIn.value, "JSON copied!"));
+
+      // 3. UTF-8 safe Base64 / URL Encoder
+      const encIn = document.getElementById("enc-in");
+      const encOut = document.getElementById("enc-out");
+      document.getElementById("b64-enc").addEventListener("click", () => {
+        const bytes = new TextEncoder().encode(encIn.value);
+        encOut.value = btoa(String.fromCharCode(...bytes));
+      });
+      document.getElementById("b64-dec").addEventListener("click", () => {
+        try {
+          const bin = atob(encIn.value.trim());
+          const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+          encOut.value = new TextDecoder().decode(bytes);
+        } catch (_) { encOut.value = "Error: Invalid Base64 string"; }
+      });
+      document.getElementById("url-enc").addEventListener("click", () => { encOut.value = encodeURIComponent(encIn.value); });
+      document.getElementById("url-dec").addEventListener("click", () => {
+        try { encOut.value = decodeURIComponent(encIn.value); } catch (_) { encOut.value = "Error: Invalid URL encoding"; }
+      });
+      document.getElementById("enc-copy").addEventListener("click", () => PROJ.copy(encOut.value, "Output copied!"));
+
+      // 4. Color / Gradient Studio
+      function hexRgbStr(hex) {
+        const c = hex.replace("#", "");
+        return `rgb(${parseInt(c.slice(0,2),16)}, ${parseInt(c.slice(2,4),16)}, ${parseInt(c.slice(4,6),16)})`;
+      }
+      function updateGrad() {
+        const c1 = document.getElementById("g-c1").value;
+        const c2 = document.getElementById("g-c2").value;
+        const ang = document.getElementById("g-ang").value;
+        document.getElementById("g-c1-val").textContent = c1;
+        document.getElementById("g-c2-val").textContent = c2;
+        document.getElementById("g-ang-val").textContent = `${ang}°`;
+        const css = `linear-gradient(${ang}deg, ${c1}, ${c2})`;
+        document.getElementById("grad-prev").style.background = css;
+        document.getElementById("grad-css").value = `background: ${css};`;
+        document.getElementById("rgb-readout").textContent = `Start: ${hexRgbStr(c1)}  ·  End: ${hexRgbStr(c2)}`;
+      }
+      ["g-c1", "g-c2", "g-ang"].forEach((id) => document.getElementById(id).addEventListener("input", updateGrad));
+      document.getElementById("grad-copy").addEventListener("click", () => PROJ.copy(document.getElementById("grad-css").value, "Gradient CSS copied!"));
+      updateGrad();
+
+      // 5. Web Crypto SHA Hashes
+      async function digest(algo, text) {
+        const buf = await crypto.subtle.digest(algo, new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      document.getElementById("hash-in").addEventListener("input", async (e) => {
+        const v = e.target.value;
+        if (!v) { ["h-256", "h-1", "h-512"].forEach((id) => document.getElementById(id).value = ""); return; }
+        document.getElementById("h-256").value = await digest("SHA-256", v);
+        document.getElementById("h-1").value = await digest("SHA-1", v);
+        document.getElementById("h-512").value = await digest("SHA-512", v);
+      });
+      document.querySelectorAll("[data-copy-target]").forEach((b) => {
+        b.addEventListener("click", () => PROJ.copy(document.getElementById(b.dataset.copyTarget).value, "Hash copied!"));
+      });
+
+      // 6. Regex Tester (safe DOM rendering — zero XSS)
+      function runRegex() {
+        const pat = document.getElementById("rx-pat").value;
+        const flagsRaw = document.getElementById("rx-flags").value.replace(/[^gimsuy]/g, "");
+        const text = document.getElementById("rx-text").value;
+        const st = document.getElementById("rx-status");
+        const out = document.getElementById("rx-out");
+        out.innerHTML = "";
+        if (!pat) { out.textContent = text; st.textContent = "Enter a regex pattern."; return; }
+        let re;
+        try { re = new RegExp(pat, flagsRaw.includes("g") ? flagsRaw : flagsRaw + "g"); }
+        catch (err) { st.textContent = `Regex error: ${err.message}`; st.style.color = "#ef4444"; out.textContent = text; return; }
+
+        let last = 0, count = 0, m;
+        while ((m = re.exec(text)) !== null) {
+          if (m[0].length === 0) { re.lastIndex++; continue; }
+          if (m.index > last) out.appendChild(document.createTextNode(text.slice(last, m.index)));
+          const mk = document.createElement("mark");
+          mk.textContent = m[0];
+          out.appendChild(mk);
+          last = m.index + m[0].length;
+          count++;
+          if (count > 200) break;
+        }
+        if (last < text.length) out.appendChild(document.createTextNode(text.slice(last)));
+        st.textContent = `${count} match${count === 1 ? "" : "es"} found`;
+        st.style.color = count > 0 ? "#22c55e" : "var(--muted)";
+      }
+      ["rx-pat", "rx-flags", "rx-text"].forEach((id) => document.getElementById(id).addEventListener("input", runRegex));
+      runRegex();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+[
+  {
+    "title": "VALORANT",
+    "genre": "Competitive",
+    "status": "Playing",
+    "rating": 9.2,
+    "hours": 420,
+    "note": "Daily warmups, Swiftplay & ranked grind.",
+    "color": "#ff4655",
+    "tag": "FPS"
+  },
+  {
+    "title": "Counter-Strike 2",
+    "genre": "Competitive",
+    "status": "Playing",
+    "rating": 8.6,
+    "hours": 180,
+    "note": "Classic aim duels & crisp spray control.",
+    "color": "#f59e0b",
+    "tag": "FPS"
+  },
+  {
+    "title": "Cyberpunk 2077",
+    "genre": "Story",
+    "status": "Completed",
+    "rating": 9.5,
+    "hours": 95,
+    "note": "Night City atmosphere and late-night soundtrack.",
+    "color": "#facc15",
+    "tag": "RPG"
+  },
+  {
+    "title": "Red Dead Redemption 2",
+    "genre": "Story",
+    "status": "Completed",
+    "rating": 9.8,
+    "hours": 140,
+    "note": "Unmatched storytelling and world detail.",
+    "color": "#dc2626",
+    "tag": "OPEN WORLD"
+  },
+  {
+    "title": "Elden Ring",
+    "genre": "Story",
+    "status": "Wishlist",
+    "rating": 9.4,
+    "hours": 0,
+    "note": "Next big boss rush challenge on the list.",
+    "color": "#a78bfa",
+    "tag": "SOULS"
+  },
+  {
+    "title": "Minecraft",
+    "genre": "Sandbox",
+    "status": "Playing",
+    "rating": 9.0,
+    "hours": 260,
+    "note": "Chill late-night builds with friends.",
+    "color": "#22c55e",
+    "tag": "SANDBOX"
+  }
+]

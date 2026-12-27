@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gaming Hub — @mostafa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat-card span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .stat-card strong {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 1.4rem;
+    }
+    .live-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(var(--accent-rgb), 0.1);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: transform 0.25s var(--ease), border-color 0.25s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--gc) 55%, rgba(255,255,255,0.12));
+    }
+    .game-art {
+      height: 112px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(220px circle at 90% 10%, color-mix(in srgb, var(--gc) 55%, transparent), transparent 65%),
+        linear-gradient(135deg, #0b0b12 0%, color-mix(in srgb, var(--gc) 20%, #090910) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .game-badges {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .g-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .game-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .game-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .game-note {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.5;
+      flex: 1;
+    }
+    .game-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .rating-val {
+      color: #facc15;
+      font-weight: 700;
+    }
+    .add-panel {
+      margin-top: 22px;
+    }
+    @media (max-width: 680px) {
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../../">← <span class="nav-brand">@mostafa</span></a>
+      <a class="nav-pill" href="../">Projects</a>
+    </div>
+    <div class="proj-nav-right">
+      <button type="button" class="nav-pill" id="btn-export">Export JSON</button>
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">🎮 Game Library</span>
+      <h1 class="proj-title">Gaming Hub</h1>
+      <p class="proj-subtitle">Personal games shelf, hours, and ratings driven by a single editable <code>games.json</code> file — synced with live Discord presence via Lanyard.</p>
+    </header>
+
+    <div class="live-banner" id="live-banner" hidden>
+      <span id="live-text"></span>
+      <a href="../../" style="color:var(--accent);font-weight:600;">View Live Card ↗</a>
+    </div>
+
+    <div class="stats-strip" id="stats"></div>
+
+    <div class="toolbar">
+      <div style="display:flex;flex-wrap:wrap;gap:7px;" id="filters">
+        <button class="chip is-active" data-f="All">All</button>
+        <button class="chip" data-f="Playing">Playing</button>
+        <button class="chip" data-f="Completed">Completed</button>
+        <button class="chip" data-f="Wishlist">Wishlist</button>
+        <button class="chip" data-f="Competitive">Competitive</button>
+        <button class="chip" data-f="Story">Story</button>
+        <button class="chip" data-f="Sandbox">Sandbox</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="search" id="search" class="input" placeholder="Search games..." style="width:190px;" />
+        <select id="sort" class="select" style="width:140px;">
+          <option value="rating">Sort: Rating</option>
+          <option value="hours">Sort: Hours</option>
+          <option value="title">Sort: Name</option>
+        </select>
+      </div>
+    </div>
+
+    <section class="games-grid" id="grid"></section>
+
+    <section class="panel add-panel">
+      <div class="panel-title">Add Game (saved locally — click Export JSON to keep permanently)</div>
+      <form id="add-form" class="grid-2" style="gap:10px;">
+        <input class="input" id="g-title" placeholder="Game title" required />
+        <input class="input" id="g-note" placeholder="Short note / review..." />
+        <select class="select" id="g-genre"><option>Competitive</option><option>Story</option><option>Sandbox</option></select>
+        <select class="select" id="g-status"><option>Playing</option><option>Completed</option><option>Wishlist</option></select>
+        <input class="input" id="g-rating" type="number" min="0" max="10" step="0.1" value="8.5" placeholder="Rating /10" />
+        <input class="input" id="g-hours" type="number" min="0" step="1" value="20" placeholder="Hours played" />
+        <button type="submit" class="btn btn-primary" style="grid-column: 1 / -1;">Add to Library</button>
+      </form>
+    </section>
+
+    <footer class="proj-footer">
+      <span>Edit <code>projects/gaming-hub/games.json</code> to customize defaults</span>
+      <a href="../">← All Projects</a>
+    </footer>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const STORE_KEY = "gaming_hub_custom_v1";
+      let baseGames = [];
+      let customGames = [];
+      try { customGames = JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); } catch (_) {}
+
+      let activeFilter = "All";
+      const searchEl = document.getElementById("search");
+      const sortEl = document.getElementById("sort");
+      const grid = document.getElementById("grid");
+
+      function allGames() {
+        return [...baseGames, ...customGames];
+      }
+
+      function renderStats(list) {
+        const hours = list.reduce((a, g) => a + (Number(g.hours) || 0), 0);
+        const avg = list.length ? (list.reduce((a, g) => a + (Number(g.rating) || 0), 0) / list.length).toFixed(1) : "—";
+        const playing = list.filter((g) => g.status === "Playing").length;
+        document.getElementById("stats").innerHTML = `
+          <div class="stat-card"><span>Total Games</span><strong>${list.length}</strong></div>
+          <div class="stat-card"><span>Hours Played</span><strong>${hours}h</strong></div>
+          <div class="stat-card"><span>Avg Rating</span><strong>${avg}</strong></div>
+          <div class="stat-card"><span>Playing Now</span><strong>${playing}</strong></div>
+        `;
+      }
+
+      function render() {
+        const games = allGames();
+        renderStats(games);
+        const q = searchEl.value.trim().toLowerCase();
+        const sort = sortEl.value;
+        const filtered = games
+          .filter((g) => {
+            if (activeFilter !== "All" && g.status !== activeFilter && g.genre !== activeFilter) return false;
+            if (!q) return true;
+            return `${g.title} ${g.genre} ${g.note || ""}`.toLowerCase().includes(q);
+          })
+          .sort((a, b) => sort === "title" ? a.title.localeCompare(b.title) : (Number(b[sort]) || 0) - (Number(a[sort]) || 0));
+
+        grid.innerHTML = "";
+        filtered.forEach((g) => {
+          const card = document.createElement("article");
+          card.className = "game-card";
+          card.style.setProperty("--gc", g.color || "#ef4444");
+          card.innerHTML = `
+            <div class="game-art">
+              <div class="game-badges">
+                <span class="g-pill">${g.tag || g.genre}</span>
+                <span class="g-pill">${g.status}</span>
+              </div>
+              <h2 class="game-title"></h2>
+            </div>
+            <div class="game-body">
+              <p class="game-note"></p>
+              <div class="game-meta">
+                <span>${Number(g.hours) || 0}h played</span>
+                <span class="rating-val">★ ${Number(g.rating || 0).toFixed(1)}</span>
+              </div>
+            </div>
+          `;
+          card.querySelector(".game-title").textContent = g.title;
+          card.querySelector(".game-note").textContent = g.note || "";
+          grid.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll("#filters .chip").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("#filters .chip").forEach((c) => c.classList.remove("is-active"));
+          b.classList.add("is-active");
+          activeFilter = b.dataset.f;
+          render();
+        });
+      });
+
+      searchEl.addEventListener("input", render);
+      sortEl.addEventListener("change", render);
+
+      document.getElementById("add-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const item = {
+          title: document.getElementById("g-title").value.trim(),
+          note: document.getElementById("g-note").value.trim(),
+          genre: document.getElementById("g-genre").value,
+          status: document.getElementById("g-status").value,
+          rating: Number(document.getElementById("g-rating").value) || 0,
+          hours: Number(document.getElementById("g-hours").value) || 0,
+          color: "#ef4444",
+          tag: document.getElementById("g-genre").value.toUpperCase(),
+        };
+        customGames.push(item);
+        localStorage.setItem(STORE_KEY, JSON.stringify(customGames));
+        e.target.reset();
+        render();
+        PROJ.toast(`Added "${item.title}"`);
+      });
+
+      document.getElementById("btn-export").addEventListener("click", () => {
+        PROJ.copy(JSON.stringify(allGames(), null, 2), "games.json copied!");
+      });
+
+      fetch("./games.json")
+        .then((r) => r.json())
+        .then((data) => { baseGames = Array.isArray(data) ? data : []; render(); })
+        .catch(() => render());
+
+      // Live Discord activity badge via Lanyard
+      fetch("https://api.lanyard.rest/v1/users/1459564580966502501", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((json) => {
+          if (!json.success || !json.data) return;
+          const app = (json.data.activities || []).find((a) => a.type !== 4);
+          if (app) {
+            document.getElementById("live-text").textContent = `🟢 Live on Discord: ${app.name}${app.details ? " · " + app.details : ""}`;
+            document.getElementById("live-banner").hidden = false;
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>

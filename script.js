@@ -585,6 +585,70 @@
       nav.appendChild(btn);
     });
 
+    // Featured Interactive Projects Grid
+    const projectsCfg = cfg.projects || {};
+    const projItems = Array.isArray(projectsCfg.items) ? projectsCfg.items : [];
+    const projSection = $("projects-section");
+    const projGrid = $("projects-grid");
+    if (projSection && projGrid && projectsCfg.enabled !== false && projItems.length > 0) {
+      const PROJECT_ICONS = {
+        crosshair:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="2" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="22" y2="12"/></svg>',
+        bolt:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h6l-1 8 11-12h-6l-1-8Z"/></svg>',
+        clock:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+        card:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="12" r="2.2"/><line x1="14" y1="10" x2="18" y2="10"/><line x1="14" y1="14" x2="17" y2="14"/></svg>',
+        code:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>',
+        gamepad:
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="6"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="0.8" fill="currentColor"/><circle cx="17.5" cy="13" r="0.8" fill="currentColor"/></svg>',
+      };
+
+      $("projects-title").textContent = projectsCfg.title || "Projects";
+      const allLink = $("projects-all");
+      if (allLink) {
+        allLink.href = safeUrl(projectsCfg.hubUrl) || "./projects/";
+        allLink.textContent = projectsCfg.hubLabel || "All ↗";
+      }
+
+      projGrid.innerHTML = "";
+      projItems.forEach((p) => {
+        const href = safeUrl(p && p.url);
+        if (!href) return;
+        const tile = document.createElement("a");
+        tile.className = "project-tile";
+        tile.href = href;
+        if (/^https?:/i.test(href)) {
+          tile.target = "_blank";
+          tile.rel = "noopener noreferrer";
+        }
+        if (p.color) tile.style.setProperty("--pc", p.color);
+
+        const iconWrap = document.createElement("span");
+        iconWrap.className = "project-tile-icon";
+        iconWrap.innerHTML = PROJECT_ICONS[String(p.icon || "code").toLowerCase()] || PROJECT_ICONS.code;
+
+        const textWrap = document.createElement("span");
+        textWrap.className = "project-tile-text";
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "project-tile-name";
+        nameEl.textContent = p.name || "Project";
+
+        const tagEl = document.createElement("span");
+        tagEl.className = "project-tile-tag";
+        tagEl.textContent = p.tag || "";
+
+        textWrap.appendChild(nameEl);
+        if (p.tag) textWrap.appendChild(tagEl);
+        tile.append(iconWrap, textWrap);
+        projGrid.appendChild(tile);
+      });
+      projSection.hidden = projGrid.children.length === 0;
+    }
+
     // Optional footer
     const footerEl = $("site-footer");
     if (footerCfg.text) {

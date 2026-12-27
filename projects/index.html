@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projects — @mostafa</title>
+  <meta name="description" content="Interactive web projects, tools, and experiments by mostafa." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    .hub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .hub-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .hub-search {
+      width: min(260px, 100%);
+    }
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .proj-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(12, 12, 19, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+      transition: transform 0.28s var(--ease), border-color 0.25s ease, box-shadow 0.28s ease;
+    }
+    .proj-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(280px circle at 90% 10%, color-mix(in srgb, var(--c, var(--accent)) 18%, transparent), transparent 65%);
+      pointer-events: none;
+    }
+    .proj-card:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--c, var(--accent)) 55%, rgba(255, 255, 255, 0.1));
+      box-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.75), 0 0 28px -12px color-mix(in srgb, var(--c, var(--accent)) 45%, transparent);
+    }
+    .card-top {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: color-mix(in srgb, var(--c, var(--accent)) 15%, rgba(255, 255, 255, 0.04));
+      border: 1px solid color-mix(in srgb, var(--c, var(--accent)) 35%, rgba(255, 255, 255, 0.1));
+      color: var(--c, var(--accent));
+    }
+    .card-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+    .card-cat {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .card-name {
+      position: relative;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .card-desc {
+      position: relative;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      flex: 1;
+    }
+    .card-tags {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .card-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: rgba(228, 228, 231, 0.82);
+    }
+    .card-cta {
+      position: relative;
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--c, var(--accent));
+    }
+    .empty-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../">← <span class="nav-brand">@mostafa</span></a>
+      <span class="nav-pill hide-mobile" style="border-color: var(--border-accent); color: #fff;">Projects Hub</span>
+    </div>
+    <div class="proj-nav-right">
+      <a class="nav-pill" href="https://github.com/mostafa5712" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">● mostafa5712.github.io/projects</span>
+      <h1 class="proj-title">Interactive Projects</h1>
+      <p class="proj-subtitle">A curated collection of gaming utilities, browser mini-apps, developer tools, and visual experiments — all built with pure HTML, CSS & vanilla JavaScript.</p>
+    </header>
+
+    <div class="hub-controls">
+      <div class="hub-filters" id="filters">
+        <button class="chip is-active" data-cat="all">All (8)</button>
+        <button class="chip" data-cat="gaming">Gaming</button>
+        <button class="chip" data-cat="tools">Tools</button>
+        <button class="chip" data-cat="web">Web / Bio</button>
+      </div>
+      <input type="search" id="search" class="input hub-search" placeholder="Search projects..." aria-label="Search projects" />
+    </div>
+
+    <section class="hub-grid" id="grid"></section>
+
+    <footer class="proj-footer">
+      <span>Built by <strong>mostafa</strong> · El-Mahalla El-Kubra, EG</span>
+      <a href="../">Back to Bio Card ↗</a>
+    </footer>
+  </main>
+
+  <script src="./shared.js"></script>
+  <script>
+    const PROJECTS = [
+      {
+        title: "VALO Crosshair Lab",
+        cat: "gaming",
+        color: "#ef4444",
+        url: "./valo-crosshair/",
+        desc: "Live VALORANT crosshair designer with map backdrops, recoil bloom preview, pro presets, favorites, and real import/export crosshair codes.",
+        tags: ["Canvas", "VALORANT", "LocalStorage"],
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="2" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="22" y2="12"/></svg>'
+      },
+      {
+        title: "Aim Lab Web",
+        cat: "gaming",
+        color: "#f97316",
+        url: "./aim-lab-web/",
+        desc: "Browser aim & reflex trainer featuring Gridshot, Flick, Tracking, and Reaction Time modes with Web Audio feedback and saved high scores.",
+        tags: ["Canvas", "Web Audio", "High Scores"],
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h6l-1 8 11-12h-6l-1-8Z"/></svg>'
+      },
+      {
+        title: "Focus Station",
+        cat: "tools",
+        color: "#a78bfa",
+        url: "./focus-station/",
+        desc: "Pomodoro timer paired with a procedural Web Audio ambient sound mixer (rain, wind, drone, vinyl), mood themes, and a persistent task list.",
+        tags: ["Pomodoro", "Web Audio", "Productivity"],
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>'
+      },
+      {
+        title: "Discord Card Builder",
+        cat: "web",
+        color: "#5865F2",
+        url: "./discord-card-builder/",
+        desc: "Generate sleek custom Discord & GitHub profile cards powered by live Lanyard data — export as PNG, HTML embed, or Markdown badge.",
+        tags: ["Lanyard API", "Canvas PNG", "Embed"],
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="12" r="2.2"/><line x1="14" y1="10" x2="18" y2="10"/><line x1="14" y1="14" x2="17" y2="14"/></svg>'
+      },
+      {
+        title: "Vault Tools",
+        cat: "tools",
+        color: "#38bdf8",
+        url: "./vault-tools/",
+        desc: "Ad-free offline developer toolbox: password generator, JSON formatter, UTF-8 Base64/URL encoder, CSS gradient studio, SHA hashes & regex tester.",
+        tags: ["Crypto API", "JSON", "Regex"],
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>'
+      },
+      {
+        title: "Gaming Hub",
+        cat: "gaming",
+        color: "#22c55e",
+        url: "./gaming-hub/",
+        desc: "Personal game library & ratings gallery driven by games.json — filter by genre/status, sort by hours or score, add games & export JSON.",
+        tags: ["JSON Data", "Filters", "Ratings"],
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="6"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="0.8" fill="currentColor"/><circle cx="17.5" cy="13" r="0.8" fill="currentColor"/></svg>'
+      },
+      {
+        title: "@mostafa Bio-Link",
+        cat: "web",
+        color: "#f43f5e",
+        url: "../",
+        desc: "My main Bloodmoon glassmorphism bio-link site with looping video, live Discord presence, real view counter, theme switcher & audio player.",
+        tags: ["Glassmorphism", "Lanyard", "Flagship"],
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>'
+      },
+      {
+        title: "mycv",
+        cat: "web",
+        color: "#c084fc",
+        url: "https://mostafa5712.github.io/mycv/",
+        external: true,
+        desc: "Personal CV / resume webpage deployed via GitHub Pages alongside Python helper scripts for quick content and media updates.",
+        tags: ["HTML", "Python", "CV"],
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+      }
+    ];
+
+    const grid = document.getElementById("grid");
+    const searchEl = document.getElementById("search");
+    let activeCat = "all";
+
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const list = PROJECTS.filter(p => {
+        if (activeCat !== "all" && p.cat !== activeCat) return false;
+        if (!q) return true;
+        return (p.title + " " + p.desc + " " + p.tags.join(" ")).toLowerCase().includes(q);
+      });
+
+      grid.innerHTML = "";
+      if (!list.length) {
+        const em = document.createElement("div");
+        em.className = "empty-msg";
+        em.textContent = "No matching projects found.";
+        grid.appendChild(em);
+        return;
+      }
+
+      list.forEach(p => {
+        const a = document.createElement("a");
+        a.className = "proj-card";
+        a.href = p.url;
+        if (p.external) {
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        }
+        a.style.setProperty("--c", p.color);
+        a.innerHTML = `
+          <div class="card-top">
+            <span class="card-icon">${p.icon}</span>
+            <span class="card-cat">${p.cat}</span>
+          </div>
+          <h2 class="card-name"></h2>
+          <p class="card-desc"></p>
+          <div class="card-tags">${p.tags.map(t => `<span class="card-tag">${t}</span>`).join("")}</div>
+          <span class="card-cta">Open Project ${p.external ? "↗" : "→"}</span>
+        `;
+        a.querySelector(".card-name").textContent = p.title;
+        a.querySelector(".card-desc").textContent = p.desc;
+        grid.appendChild(a);
+      });
+    }
+
+    document.querySelectorAll("#filters .chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filters .chip").forEach(b => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        activeCat = btn.dataset.cat;
+        render();
+      });
+    });
+
+    searchEl.addEventListener("input", render);
+    render();
+  </script>
+</body>
+</html>

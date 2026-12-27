@@ -1001,6 +1001,122 @@ a.presence-title:hover {
 }
 
 /* ------------------------------------------------------------
+   Featured Interactive Projects Grid
+   ------------------------------------------------------------ */
+.projects-section {
+  position: relative;
+  z-index: 2;
+  margin-top: 16px;
+}
+
+.projects-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  padding: 0 2px;
+}
+
+.projects-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted-color);
+}
+
+.projects-all {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  opacity: 0.9;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.projects-all:hover {
+  opacity: 1;
+  transform: translateX(1px);
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.project-tile {
+  --pc: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  color: var(--text-color);
+  text-decoration: none;
+  min-width: 0;
+  transition:
+    transform 0.24s var(--ease-spring),
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.project-tile:hover,
+.project-tile:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--pc) 55%, rgba(255, 255, 255, 0.12));
+  background: color-mix(in srgb, var(--pc) 11%, rgba(255, 255, 255, 0.03));
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--pc) 55%, transparent);
+  outline: none;
+}
+
+.project-tile-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--pc);
+  background: color-mix(in srgb, var(--pc) 16%, rgba(255, 255, 255, 0.02));
+  border: 1px solid color-mix(in srgb, var(--pc) 30%, transparent);
+}
+
+.project-tile-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.project-tile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.project-tile-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-tile-tag {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--muted-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------
    Divider & Social Links Row
    ------------------------------------------------------------ */
 .card-divider {

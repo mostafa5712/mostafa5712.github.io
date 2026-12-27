@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discord Card Builder — @mostafa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    .builder-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .canvas-shell {
+      border-radius: 16px;
+      padding: 18px;
+      background: rgba(5, 5, 9, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+    }
+    #card-canvas {
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      border-radius: 14px;
+      display: block;
+    }
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (max-width: 880px) {
+      .builder-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../../">← <span class="nav-brand">@mostafa</span></a>
+      <a class="nav-pill" href="../">Projects</a>
+    </div>
+    <div class="proj-nav-right">
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">💬 Profile Generator</span>
+      <h1 class="proj-title">Discord Card Builder</h1>
+      <p class="proj-subtitle">Pull live presence from any Lanyard Discord ID (or customize manually) and export a crisp PNG card, HTML embed snippet, or GitHub Markdown badge.</p>
+    </header>
+
+    <section class="builder-grid">
+      <div class="panel">
+        <div class="canvas-shell">
+          <canvas id="card-canvas" width="1200" height="440"></canvas>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+          <button class="btn btn-primary" id="btn-dl-png">Download PNG</button>
+          <button class="btn" id="btn-copy-html">Copy HTML Snippet</button>
+          <button class="btn" id="btn-copy-md">Copy Markdown Badge</button>
+        </div>
+
+        <div class="field">
+          <label><span>Generated Snippet Preview</span><span id="snip-type">Markdown</span></label>
+          <textarea class="textarea" id="snippet-out" readonly style="min-height:92px;"></textarea>
+        </div>
+      </div>
+
+      <div class="panel form-stack">
+        <div class="panel-title" style="margin:0;">Live Lanyard Lookup</div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="lanyard-id" class="input" value="1459564580966502501" placeholder="Discord User ID..." />
+          <button class="btn btn-primary btn-sm" id="btn-fetch">Fetch</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:4px 0;" />
+
+        <div class="grid-2">
+          <div class="field"><label><span>Display Name</span></label><input class="input" id="f-name" value="mostafa" /></div>
+          <div class="field"><label><span>Handle</span></label><input class="input" id="f-handle" value="@most542crd" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label><span>Status</span></label>
+            <select class="select" id="f-status">
+              <option value="online">Online</option>
+              <option value="idle">Idle</option>
+              <option value="dnd">Do Not Disturb</option>
+              <option value="offline">Offline</option>
+            </select>
+          </div>
+          <div class="field"><label><span>Location</span></label><input class="input" id="f-loc" value="el-mahalla el-kubra, eg" /></div>
+        </div>
+        <div class="field"><label><span>Bio / Tagline</span></label><input class="input" id="f-bio" value="minimalist web · late night code · gaming" /></div>
+        <div class="field"><label><span>Activity Line</span></label><input class="input" id="f-act" value="Playing VALORANT" /></div>
+
+        <div class="grid-2">
+          <div class="field"><label><span>Accent Color</span></label><input type="color" id="f-accent" value="#ef4444" style="width:100%;height:38px;border:none;background:none;cursor:pointer;" /></div>
+          <div class="field"><label><span>Secondary Color</span></label><input type="color" id="f-accent2" value="#a78bfa" style="width:100%;height:38px;border:none;background:none;cursor:pointer;" /></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="proj-footer">
+      <span>Powered by Lanyard API · Uses local avatar for CORS-safe PNG export</span>
+      <a href="../">← All Projects</a>
+    </footer>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const canvas = document.getElementById("card-canvas");
+      const ctx = canvas.getContext("2d");
+      const STATUS_COL = { online: "#22c55e", idle: "#f59e0b", dnd: "#ef4444", offline: "#71717a" };
+      const STATUS_TXT = { online: "ONLINE", idle: "IDLE", dnd: "DO NOT DISTURB", offline: "OFFLINE" };
+
+      const fields = {
+        name: document.getElementById("f-name"),
+        handle: document.getElementById("f-handle"),
+        status: document.getElementById("f-status"),
+        loc: document.getElementById("f-loc"),
+        bio: document.getElementById("f-bio"),
+        act: document.getElementById("f-act"),
+        accent: document.getElementById("f-accent"),
+        accent2: document.getElementById("f-accent2"),
+      };
+      const snippetOut = document.getElementById("snippet-out");
+      const snipType = document.getElementById("snip-type");
+
+      let localAvatar = null;
+      const avImg = new Image();
+      avImg.onload = () => { localAvatar = avImg; drawCard(); };
+      avImg.src = "../../assets/avatar.png";
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function hexRgb(hex) {
+        const c = hex.replace("#", "");
+        return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)].join(",");
+      }
+
+      function getData() {
+        return {
+          name: fields.name.value || "mostafa",
+          handle: fields.handle.value || "@most542crd",
+          status: fields.status.value || "online",
+          loc: fields.loc.value || "",
+          bio: fields.bio.value || "",
+          act: fields.act.value || "",
+          a1: fields.accent.value || "#ef4444",
+          a2: fields.accent2.value || "#a78bfa",
+          id: document.getElementById("lanyard-id").value.trim(),
+        };
+      }
+
+      function drawCard() {
+        const d = getData();
+        const W = canvas.width, H = canvas.height;
+        const sc = STATUS_COL[d.status] || "#22c55e";
+
+        // Background gradient
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#08080e");
+        bg.addColorStop(1, "#0d0912");
+        ctx.fillStyle = bg;
+        roundRect(0, 0, W, H, 32);
+        ctx.fill();
+
+        // Glows
+        const g1 = ctx.createRadialGradient(180, 120, 0, 180, 120, 420);
+        g1.addColorStop(0, `rgba(${hexRgb(d.a2)},0.28)`);
+        g1.addColorStop(1, "transparent");
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, W, H);
+
+        const g2 = ctx.createRadialGradient(W - 140, H - 100, 0, W - 140, H - 100, 460);
+        g2.addColorStop(0, `rgba(${hexRgb(d.a1)},0.34)`);
+        g2.addColorStop(1, "transparent");
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, W, H);
+
+        // Border
+        const border = ctx.createLinearGradient(0, 0, W, H);
+        border.addColorStop(0, d.a1);
+        border.addColorStop(1, d.a2);
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 4;
+        roundRect(2, 2, W - 4, H - 4, 30);
+        ctx.stroke();
+
+        // Avatar circle
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(166, H / 2, 92, 0, Math.PI * 2);
+        ctx.strokeStyle = sc;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(166, H / 2, 84, 0, Math.PI * 2);
+        ctx.clip();
+        if (localAvatar) {
+          ctx.drawImage(localAvatar, 82, H / 2 - 84, 168, 168);
+        } else {
+          ctx.fillStyle = "#161622";
+          ctx.fillRect(82, H / 2 - 84, 168, 168);
+        }
+        ctx.restore();
+
+        // Status dot
+        ctx.fillStyle = "#090910";
+        ctx.beginPath();
+        ctx.arc(232, H / 2 + 66, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = sc;
+        ctx.beginPath();
+        ctx.arc(232, H / 2 + 66, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Status pill top-right
+        ctx.fillStyle = "rgba(255,255,255,0.06)";
+        roundRect(W - 246, 48, 194, 44, 22);
+        ctx.fill();
+        ctx.fillStyle = sc;
+        ctx.beginPath();
+        ctx.arc(W - 220, 70, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e4e4e7";
+        ctx.font = "600 17px JetBrains Mono, monospace";
+        ctx.fillText(STATUS_TXT[d.status] || "ONLINE", W - 202, 76);
+
+        // Text content
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 64px Inter, sans-serif";
+        ctx.fillText(d.name, 304, 156);
+
+        ctx.fillStyle = "#a1a1aa";
+        ctx.font = "500 24px JetBrains Mono, monospace";
+        ctx.fillText(`${d.handle}${d.loc ? "  ·  " + d.loc : ""}`, 308, 204);
+
+        ctx.fillStyle = "#d4d4d8";
+        ctx.font = "400 24px Inter, sans-serif";
+        ctx.fillText(d.bio.slice(0, 56), 308, 260);
+
+        if (d.act) {
+          ctx.fillStyle = `rgba(${hexRgb(d.a1)},0.16)`;
+          roundRect(304, 300, Math.min(820, 60 + d.act.length * 14.5), 54, 14);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${hexRgb(d.a1)},0.45)`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "600 21px JetBrains Mono, monospace";
+          ctx.fillText(d.act, 330, 335);
+        }
+
+        updateSnippets("md");
+      }
+
+      function makeMd(d) {
+        const badgeCol = d.a1.replace("#", "");
+        const handle = encodeURIComponent(d.handle.replace(/^@/, ""));
+        const url = /^\d{17,20}$/.test(d.id) ? `https://discord.com/users/${d.id}` : "https://mostafa5712.github.io/";
+        return `[![Discord](https://img.shields.io/badge/Discord-${handle}-${badgeCol}?style=for-the-badge&logo=discord&logoColor=white&labelColor=0d0d14)](${url})`;
+      }
+
+      function makeHtml(d) {
+        const sc = STATUS_COL[d.status] || "#22c55e";
+        const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        return `<div style="display:inline-flex;align-items:center;gap:14px;padding:16px 20px;border-radius:16px;background:#0b0b12;border:1px solid ${esc(d.a1)}66;color:#f4f4f6;font-family:Inter,sans-serif;">
+  <span style="width:12px;height:12px;border-radius:50%;background:${sc};box-shadow:0 0 10px ${sc};"></span>
+  <div>
+    <div style="font-weight:700;font-size:16px;">${esc(d.name)} <span style="color:#a1a1aa;font-weight:400;font-size:13px;">${esc(d.handle)}</span></div>
+    <div style="color:#d4d4d8;font-size:13px;">${esc(d.act || d.bio)}</div>
+  </div>
+</div>`;
+      }
+
+      function updateSnippets(type) {
+        const d = getData();
+        if (type === "html") {
+          snipType.textContent = "HTML Embed";
+          snippetOut.value = makeHtml(d);
+        } else {
+          snipType.textContent = "Markdown Badge";
+          snippetOut.value = makeMd(d);
+        }
+      }
+
+      Object.values(fields).forEach((el) => el.addEventListener("input", drawCard));
+
+      document.getElementById("btn-dl-png").addEventListener("click", () => {
+        try {
+          const a = document.createElement("a");
+          a.download = `${(fields.name.value || "discord-card").replace(/[^a-z0-9_-]/gi, "-")}.png`;
+          a.href = canvas.toDataURL("image/png");
+          a.click();
+          PROJ.toast("PNG card downloaded!");
+        } catch (err) {
+          PROJ.toast("Export failed in this browser");
+        }
+      });
+
+      document.getElementById("btn-copy-html").addEventListener("click", () => {
+        updateSnippets("html");
+        PROJ.copy(snippetOut.value, "HTML snippet copied!");
+      });
+
+      document.getElementById("btn-copy-md").addEventListener("click", () => {
+        updateSnippets("md");
+        PROJ.copy(snippetOut.value, "Markdown badge copied!");
+      });
+
+      document.getElementById("btn-fetch").addEventListener("click", async () => {
+        const id = document.getElementById("lanyard-id").value.trim();
+        if (!/^\d{17,20}$/.test(id)) {
+          PROJ.toast("Enter a valid 17–20 digit Discord ID");
+          return;
+        }
+        try {
+          const res = await fetch(`https://api.lanyard.rest/v1/users/${id}`, { cache: "no-store" });
+          const json = await res.json();
+          if (!json.success || !json.data) throw new Error("Not found");
+          const d = json.data;
+          fields.name.value = d.discord_user.global_name || d.discord_user.username;
+          fields.handle.value = `@${d.discord_user.username}`;
+          fields.status.value = d.discord_status || "offline";
+          if (d.listening_to_spotify && d.spotify) {
+            fields.act.value = `Listening: ${d.spotify.song} · ${d.spotify.artist}`;
+          } else {
+            const app = (d.activities || []).find((a) => a.type !== 4);
+            fields.act.value = app ? `Playing ${app.name}${app.details ? " · " + app.details : ""}` : "Hanging out on Discord";
+          }
+          drawCard();
+          PROJ.toast("Live Lanyard profile loaded!");
+        } catch (_) {
+          PROJ.toast("Could not fetch Lanyard ID");
+        }
+      });
+
+      drawCard();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aim Lab Web — @mostafa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .stat-val {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .arena-wrap {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      background: #08080e;
+      aspect-ratio: 16 / 9;
+      min-height: 300px;
+      cursor: crosshair;
+      user-select: none;
+    }
+    #arena {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .arena-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(7, 7, 12, 0.78);
+      backdrop-filter: blur(8px);
+      text-align: center;
+      padding: 20px;
+      cursor: default;
+    }
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .mode-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .scores-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (max-width: 640px) {
+      .hud, .scores-row { grid-template-columns: repeat(2, 1fr); }
+      .arena-wrap { aspect-ratio: 4 / 4; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="proj-nav">
+    <div class="proj-nav-left">
+      <a class="nav-pill" href="../../">← <span class="nav-brand">@mostafa</span></a>
+      <a class="nav-pill" href="../">Projects</a>
+    </div>
+    <div class="proj-nav-right">
+      <button type="button" class="nav-pill" id="btn-sfx">SFX: ON</button>
+      <button type="button" class="nav-pill" id="shared-theme-btn" aria-label="Switch theme"><span class="theme-dot"></span></button>
+    </div>
+  </nav>
+
+  <main class="proj-container">
+    <header class="proj-header">
+      <span class="proj-kicker">⚡ Reflex Trainer</span>
+      <h1 class="proj-title">Aim Lab Web</h1>
+      <p class="proj-subtitle">Warm up your aim before VALORANT — Gridshot, Flick, Tracking, and Reaction Time with synthesized audio feedback and saved personal bests.</p>
+    </header>
+
+    <div class="panel">
+      <div class="mode-bar">
+        <div class="mode-chips" id="modes">
+          <button class="chip is-active" data-mode="gridshot">Gridshot</button>
+          <button class="chip" data-mode="flick">Flick</button>
+          <button class="chip" data-mode="tracking">Tracking</button>
+          <button class="chip" data-mode="reaction">Reaction Time</button>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btn-start">Start Round</button>
+      </div>
+
+      <div class="hud">
+        <div class="stat"><div class="stat-label">Score</div><div class="stat-val" id="h-score">0</div></div>
+        <div class="stat"><div class="stat-label">Time</div><div class="stat-val" id="h-time">30s</div></div>
+        <div class="stat"><div class="stat-label">Accuracy</div><div class="stat-val" id="h-acc">—</div></div>
+        <div class="stat"><div class="stat-label">Best</div><div class="stat-val" id="h-best">0</div></div>
+      </div>
+
+      <div class="arena-wrap">
+        <canvas id="arena"></canvas>
+        <div class="arena-overlay" id="overlay">
+          <h2 id="ov-title" style="font-size:1.5rem;font-weight:800;">Gridshot</h2>
+          <p id="ov-desc" style="color:var(--muted);font-size:0.88rem;max-width:44ch;">Hit 3 glowing targets as fast as possible for 30 seconds.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <button class="btn btn-primary" id="ov-start">Play Now</button>
+            <button class="btn" id="ov-share" hidden>Copy Score</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="scores-row" id="best-row"></div>
+    </div>
+
+    <footer class="proj-footer">
+      <span>Personal bests saved locally in browser</span>
+      <a href="../">← All Projects</a>
+    </footer>
+  </main>
+
+  <script src="../shared.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const canvas = document.getElementById("arena");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.getElementById("overlay");
+      const ovTitle = document.getElementById("ov-title");
+      const ovDesc = document.getElementById("ov-desc");
+      const ovShare = document.getElementById("ov-share");
+
+      const hScore = document.getElementById("h-score");
+      const hTime = document.getElementById("h-time");
+      const hAcc = document.getElementById("h-acc");
+      const hBest = document.getElementById("h-best");
+
+      const BEST_KEY = "aimlab_best_v1";
+      const DESCS = {
+        gridshot: "Hit 3 glowing targets as fast as possible for 30 seconds.",
+        flick: "Click single precision targets across the arena. Tracks avg flick speed (ms).",
+        tracking: "Keep your cursor inside the moving orb for 25 seconds to build lock-on score.",
+        reaction: "Wait for the arena to turn GREEN, then click immediately (5 rounds).",
+      };
+
+      let mode = "gridshot";
+      let running = false;
+      let sfxOn = true;
+      let audioCtx = null;
+
+      let score = 0, hits = 0, shots = 0, timeLeft = 30;
+      let targets = [];
+      let roundStart = 0;
+      let lastHitAt = 0;
+      let flickTimes = [];
+      let raf = null;
+      let timerId = null;
+
+      // Tracking state
+      let orb = { x: 400, y: 200, vx: 4, vy: 3, r: 30 };
+      let mouse = { x: -999, y: -999 };
+      let trackFrames = 0, lockFrames = 0;
+
+      // Reaction state
+      let reactPhase = "idle"; // waiting | ready | early
+      let reactTimer = null;
+      let reactStart = 0;
+      let reactRounds = [];
+
+      function getBest() {
+        try { return JSON.parse(localStorage.getItem(BEST_KEY) || "{}"); } catch (_) { return {}; }
+      }
+      function setBest(m, val) {
+        const b = getBest();
+        const isBetter = m === "reaction" ? (!b[m] || val < b[m]) : (!b[m] || val > b[m]);
+        if (isBetter) {
+          b[m] = val;
+          localStorage.setItem(BEST_KEY, JSON.stringify(b));
+        }
+        renderBest();
+      }
+      function renderBest() {
+        const b = getBest();
+        hBest.textContent = mode === "reaction"
+          ? (b.reaction ? `${b.reaction}ms` : "—")
+          : String(b[mode] || 0);
+        const row = document.getElementById("best-row");
+        row.innerHTML = [
+          ["Gridshot", b.gridshot || 0],
+          ["Flick", b.flick || 0],
+          ["Tracking", b.tracking || 0],
+          ["Reaction", b.reaction ? `${b.reaction}ms` : "—"],
+        ].map(([k, v]) => `<div class="stat"><div class="stat-label">Best ${k}</div><div class="stat-val" style="font-size:1.05rem;">${v}</div></div>`).join("");
+      }
+
+      function playTone(freq, dur, type = "sine", vol = 0.08) {
+        if (!sfxOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = type;
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          o.connect(g).connect(audioCtx.destination);
+          o.start();
+          o.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function spawnTarget(rMin, rMax) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const r = rMin + Math.random() * (rMax - rMin);
+        const pad = r + 18;
+        let x, y, tries = 0;
+        do {
+          x = pad + Math.random() * Math.max(10, w - pad * 2);
+          y = pad + Math.random() * Math.max(10, h - pad * 2);
+          tries++;
+        } while (tries < 20 && targets.some((t) => Math.hypot(t.x - x, t.y - y) < t.r + r + 14));
+        return { x, y, r };
+      }
+
+      function accent() {
+        return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#ef4444";
+      }
+
+      function drawGrid() {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        ctx.fillStyle = "#08080e";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(255,255,255,0.035)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y < h; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      }
+
+      function drawTarget(t, col) {
+        const g = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, t.r * 1.9);
+        g.addColorStop(0, col);
+        g.addColorStop(0.5, col + "44");
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.r * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function loop() {
+        if (!running) return;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const col = accent();
+
+        if (mode === "reaction") {
+          ctx.fillStyle = reactPhase === "ready" ? "#16a34a" : reactPhase === "early" ? "#b45309" : "#7f1d1d";
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.font = "700 28px Inter, sans-serif";
+          const label = reactPhase === "ready" ? "CLICK!" : reactPhase === "early" ? "Too soon — click to retry" : "Wait for GREEN...";
+          ctx.fillText(label, w / 2, h / 2);
+          ctx.font = "500 14px JetBrains Mono, monospace";
+          ctx.fillStyle = "rgba(255,255,255,0.8)";
+          ctx.fillText(`Round ${Math.min(5, reactRounds.length + 1)} / 5`, w / 2, h / 2 + 34);
+          raf = requestAnimationFrame(loop);
+          return;
+        }
+
+        drawGrid();
+
+        if (mode === "tracking") {
+          orb.x += orb.vx;
+          orb.y += orb.vy;
+          if (orb.x < orb.r + 12 || orb.x > w - orb.r - 12) orb.vx *= -1;
+          if (orb.y < orb.r + 12 || orb.y > h - orb.r - 12) orb.vy *= -1;
+          if (Math.random() < 0.025) {
+            orb.vx += (Math.random() - 0.5) * 1.6;
+            orb.vy += (Math.random() - 0.5) * 1.6;
+            orb.vx = Math.max(-6, Math.min(6, orb.vx));
+            orb.vy = Math.max(-5, Math.min(5, orb.vy));
+          }
+          const locked = Math.hypot(mouse.x - orb.x, mouse.y - orb.y) <= orb.r + 6;
+          trackFrames++;
+          if (locked) {
+            lockFrames++;
+            score += 2;
+            hScore.textContent = String(score);
+          }
+          hAcc.textContent = `${Math.round((lockFrames / Math.max(1, trackFrames)) * 100)}%`;
+          drawTarget(orb, locked ? "#22c55e" : col);
+        } else {
+          targets.forEach((t) => drawTarget(t, col));
+        }
+
+        raf = requestAnimationFrame(loop);
+      }
+
+      function scheduleReaction() {
+        reactPhase = "waiting";
+        clearTimeout(reactTimer);
+        reactTimer = setTimeout(() => {
+          if (!running || mode !== "reaction") return;
+          reactPhase = "ready";
+          reactStart = performance.now();
+          playTone(720, 0.08, "triangle", 0.07);
+        }, 1200 + Math.random() * 2600);
+      }
+
+      function finishRound(summaryTitle, summaryText, finalVal) {
+        running = false;
+        clearInterval(timerId);
+        clearTimeout(reactTimer);
+        cancelAnimationFrame(raf);
+        setBest(mode, finalVal);
+        ovTitle.textContent = summaryTitle;
+        ovDesc.textContent = summaryText;
+        ovShare.hidden = false;
+        ovShare.onclick = () => PROJ.copy(`Aim Lab Web (${mode}) — ${summaryText} · https://mostafa5712.github.io/projects/aim-lab-web/`, "Score copied!");
+        overlay.hidden = false;
+      }
+
+      function startRound() {
+        resize();
+        running = true;
+        score = 0; hits = 0; shots = 0; flickTimes = [];
+        trackFrames = 0; lockFrames = 0; reactRounds = [];
+        targets = [];
+        ovShare.hidden = true;
+        overlay.hidden = true;
+        hScore.textContent = "0";
+        hAcc.textContent = "—";
+
+        if (mode === "reaction") {
+          hTime.textContent = "5 rds";
+          scheduleReaction();
+          raf = requestAnimationFrame(loop);
+          return;
+        }
+
+        timeLeft = mode === "tracking" ? 25 : 30;
+        hTime.textContent = `${timeLeft}s`;
+        roundStart = performance.now();
+        lastHitAt = roundStart;
+
+        if (mode === "gridshot") {
+          targets = [spawnTarget(22, 28), spawnTarget(22, 28), spawnTarget(22, 28)];
+        } else if (mode === "flick") {
+          targets = [spawnTarget(14, 22)];
+        } else if (mode === "tracking") {
+          orb = { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2, vx: 3.8, vy: 2.8, r: 28 };
+        }
+
+        clearInterval(timerId);
+        timerId = setInterval(() => {
+          timeLeft--;
+          hTime.textContent = `${Math.max(0, timeLeft)}s`;
+          if (timeLeft <= 0) {
+            if (mode === "tracking") {
+              const pct = Math.round((lockFrames / Math.max(1, trackFrames)) * 100);
+              finishRound("Tracking Complete!", `Score: ${score} · Lock-on: ${pct}%`, score);
+            } else if (mode === "flick") {
+              const avg = flickTimes.length ? Math.round(flickTimes.reduce((a, b) => a + b, 0) / flickTimes.length) : 0;
+              const acc = shots ? Math.round((hits / shots) * 100) : 0;
+              finishRound("Flick Complete!", `Score: ${score} · Acc: ${acc}% · Avg: ${avg}ms`, score);
+            } else {
+              const acc = shots ? Math.round((hits / shots) * 100) : 0;
+              finishRound("Gridshot Complete!", `Score: ${score} · Hits: ${hits} · Acc: ${acc}%`, score);
+            }
+          }
+        }, 1000);
+
+        raf = requestAnimationFrame(loop);
+      }
+
+      canvas.addEventListener("pointermove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        mouse.x = e.clientX - rect.left;
+        mouse.y = e.clientY - rect.top;
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!running) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        if (mode === "reaction") {
+          if (reactPhase === "ready") {
+            const ms = Math.round(performance.now() - reactStart);
+            reactRounds.push(ms);
+            score = ms;
+            hScore.textContent = `${ms}ms`;
+            playTone(880, 0.08);
+            if (reactRounds.length >= 5) {
+              const avg = Math.round(reactRounds.reduce((a, b) => a + b, 0) / reactRounds.length);
+              finishRound("Reaction Result", `Average: ${avg}ms (${reactRounds.join(", ")} ms)`, avg);
+            } else {
+              scheduleReaction();
+            }
+          } else if (reactPhase === "waiting") {
+            clearTimeout(reactTimer);
+            reactPhase = "early";
+            playTone(180, 0.16, "sawtooth", 0.06);
+          } else if (reactPhase === "early") {
+            scheduleReaction();
+          }
+          return;
+        }
+
+        if (mode === "tracking") return;
+
+        shots++;
+        const idx = targets.findIndex((t) => Math.hypot(x - t.x, y - t.y) <= t.r + 4);
+        if (idx >= 0) {
+          const now = performance.now();
+          if (mode === "flick") flickTimes.push(now - lastHitAt);
+          lastHitAt = now;
+          hits++;
+          score += mode === "flick" ? 150 : 100;
+          playTone(760 + Math.random() * 140, 0.06, "triangle", 0.08);
+          targets.splice(idx, 1);
+          targets.push(mode === "flick" ? spawnTarget(14, 22) : spawnTarget(22, 28));
+        } else {
+          score = Math.max(0, score - 25);
+          playTone(190, 0.09, "square", 0.04);
+        }
+        hScore.textContent = String(score);
+        hAcc.textContent = `${Math.round((hits / Math.max(1, shots)) * 100)}%`;
+      });
+
+      document.querySelectorAll("#modes .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          running = false;
+          clearInterval(timerId);
+          clearTimeout(reactTimer);
+          cancelAnimationFrame(raf);
+          document.querySelectorAll("#modes .chip").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          mode = btn.dataset.mode;
+          ovTitle.textContent = btn.textContent;
+          ovDesc.textContent = DESCS[mode];
+          ovShare.hidden = true;
+          overlay.hidden = false;
+          hTime.textContent = mode === "reaction" ? "5 rds" : mode === "tracking" ? "25s" : "30s";
+          renderBest();
+        });
+      });
+
+      document.getElementById("btn-start").addEventListener("click", startRound);
+      document.getElementById("ov-start").addEventListener("click", startRound);
+      document.getElementById("btn-sfx").addEventListener("click", (e) => {
+        sfxOn = !sfxOn;
+        e.target.textContent = sfxOn ? "SFX: ON" : "SFX: OFF";
+      });
+
+      window.addEventListener("resize", () => { resize(); if (!running) drawGrid(); });
+      resize();
+      drawGrid();
+      renderBest();
+    })();
+  </script>
+</body>
+</html>

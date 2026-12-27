@@ -265,6 +265,60 @@ window.SITE_CONFIG = {
   ],
 
   /* ----------------------------------------------------------
+   *  FEATURED INTERACTIVE PROJECTS (shown inside the card)
+   * ---------------------------------------------------------- */
+  projects: {
+    enabled: true,
+    title: "Projects",
+    hubUrl: "./projects/",
+    hubLabel: "All ↗",
+    items: [
+      {
+        name: "VALO Crosshair",
+        tag: "designer",
+        url: "./projects/valo-crosshair/",
+        icon: "crosshair",
+        color: "#ef4444",
+      },
+      {
+        name: "Aim Lab Web",
+        tag: "reflex",
+        url: "./projects/aim-lab-web/",
+        icon: "bolt",
+        color: "#f97316",
+      },
+      {
+        name: "Focus Station",
+        tag: "pomodoro",
+        url: "./projects/focus-station/",
+        icon: "clock",
+        color: "#a78bfa",
+      },
+      {
+        name: "Card Builder",
+        tag: "discord",
+        url: "./projects/discord-card-builder/",
+        icon: "card",
+        color: "#5865F2",
+      },
+      {
+        name: "Vault Tools",
+        tag: "dev kit",
+        url: "./projects/vault-tools/",
+        icon: "code",
+        color: "#38bdf8",
+      },
+      {
+        name: "Gaming Hub",
+        tag: "library",
+        url: "./projects/gaming-hub/",
+        icon: "gamepad",
+        color: "#22c55e",
+      },
+    ],
+  },
+
+  /* ----------------------------------------------------------
    *  OPTIONAL FOOTER
    * ---------------------------------------------------------- */
   footer: {

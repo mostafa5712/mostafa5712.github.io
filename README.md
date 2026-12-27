@@ -43,6 +43,21 @@ All editable profile data, theme presets, media paths, playlists, badges, and so
 
 ---
 
+## Interactive Projects Suite
+
+All projects are linked directly from the bio card and organized under the [**Projects Hub**](https://mostafa5712.github.io/projects/):
+
+| Project | Description | Live Link |
+| :--- | :--- | :--- |
+| **VALO Crosshair Lab** | VALORANT crosshair designer with map backdrops, recoil bloom, presets, favorites & real import/export codes | [**Open ↗**](https://mostafa5712.github.io/projects/valo-crosshair/) |
+| **Aim Lab Web** | Gridshot, Flick, Tracking & Reaction Time trainer with synthesized SFX and saved high scores | [**Open ↗**](https://mostafa5712.github.io/projects/aim-lab-web/) |
+| **Focus Station** | Pomodoro timer, procedural Web Audio ambient mixer (rain/wind/drone/vinyl) & task list | [**Open ↗**](https://mostafa5712.github.io/projects/focus-station/) |
+| **Discord Card Builder** | Live Lanyard card designer with PNG download, HTML embed & Markdown badge export | [**Open ↗**](https://mostafa5712.github.io/projects/discord-card-builder/) |
+| **Vault Tools** | Offline dev toolbox: password generator, JSON formatter, UTF-8 Base64/URL, gradients, SHA hashes & regex | [**Open ↗**](https://mostafa5712.github.io/projects/vault-tools/) |
+| **Gaming Hub** | Editable `games.json` game shelf with search, filters, sorting, live Discord status & JSON export | [**Open ↗**](https://mostafa5712.github.io/projects/gaming-hub/) |
+
+---
+
 ## Project Structure
 
 ```text
