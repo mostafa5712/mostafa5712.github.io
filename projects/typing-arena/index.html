@@ -162,6 +162,32 @@
         wordsBox.innerHTML = "";
         wordsBox.classList.toggle("is-rtl", lang === "ar");
         input.dir = lang === "ar" ? "rtl" : "ltr";
+
+        if (lang === "ar") {
+          // Group contiguous status runs so Arabic cursive ligatures stay connected
+          const makeRun = (text, cls) => {
+            if (!text) return;
+            const sp = document.createElement("span");
+            sp.className = `ch${cls ? " " + cls : ""}`;
+            sp.textContent = text;
+            wordsBox.appendChild(sp);
+          };
+          let curCls = null;
+          let buf = "";
+          for (let i = 0; i < targetText.length; i++) {
+            const cls = i < val.length ? (val[i] === targetText[i] ? "ok" : "err") : "";
+            if (cls === curCls) {
+              buf += targetText[i];
+            } else {
+              makeRun(buf, curCls);
+              curCls = cls;
+              buf = targetText[i];
+            }
+          }
+          makeRun(buf, curCls);
+          return;
+        }
+
         for (let i = 0; i < targetText.length; i++) {
           const sp = document.createElement("span");
           sp.className = "ch";

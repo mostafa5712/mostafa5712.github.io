@@ -809,9 +809,11 @@
 
       bgVideo.addEventListener("loadeddata", () => {
         bgVideo.classList.add("is-ready");
+        document.body.classList.add("has-video");
       });
       bgVideo.addEventListener("error", () => {
         bgVideo.classList.remove("is-ready");
+        document.body.classList.remove("has-video");
       });
 
       bgVideo.src = videoPath;
@@ -1221,9 +1223,33 @@
 
     function computeCount() {
       const base = clamp(Number(particleCfg.density) || 55, 8, 220);
-      const areaRatio = clamp((window.innerWidth * window.innerHeight) / (1440 * 900), 0.42, 1.45);
-      const typeScale = type === "rain" ? 1.45 : 1;
+      if (!hasFinePointer || window.innerWidth <= 768) {
+        return Math.min(20, Math.round(base * 0.32));
+      }
+      const areaRatio = clamp((window.innerWidth * window.innerHeight) / (1440 * 900), 0.5, 1.4);
+      const typeScale = type === "rain" ? 1.4 : 1;
       return Math.round(base * areaRatio * typeScale);
+    }
+
+    // Offscreen glow sprite cache (10x+ faster than createRadialGradient per particle per frame)
+    const spriteCache = new Map();
+    function getGlowSprite(rgb) {
+      const key = rgb.join(",");
+      if (spriteCache.has(key)) return spriteCache.get(key);
+      const c = document.createElement("canvas");
+      c.width = 48;
+      c.height = 48;
+      const gctx = c.getContext("2d");
+      const grad = gctx.createRadialGradient(24, 24, 0, 24, 24, 24);
+      grad.addColorStop(0, `rgba(255, 255, 255, 0.95)`);
+      grad.addColorStop(0.18, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.9)`);
+      grad.addColorStop(0.45, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.28)`);
+      grad.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, 48, 48);
+      if (spriteCache.size > 8) spriteCache.clear();
+      spriteCache.set(key, c);
+      return c;
     }
 
     function createParticle(randomY) {
@@ -1266,7 +1292,9 @@
     }
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = hasFinePointer && window.innerWidth > 768
+        ? Math.min(window.devicePixelRatio || 1, 2)
+        : 1;
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.round(width * dpr);
@@ -1374,30 +1402,17 @@
           if (p.x < -20) p.x = width + 20;
 
           const twinkleAlpha = p.alpha * (0.55 + 0.45 * Math.sin(p.phase));
-          const [r, g, b] = particleCfg.color
+          const rgb = particleCfg.color
             ? baseColor
             : p.useAlt
               ? accent2Rgb
               : accentRgb;
 
-          // Outer glow
-          const glowR = p.r * 4.2;
-          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
-          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(twinkleAlpha * 0.9).toFixed(3)})`);
-          grad.addColorStop(0.35, `rgba(${r}, ${g}, ${b}, ${(twinkleAlpha * 0.28).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Crisp hot core
-          ctx.fillStyle = `rgba(255, 255, 255, ${(twinkleAlpha * 0.85).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * 0.72, 0, Math.PI * 2);
-          ctx.fill();
+          const size = p.r * 9;
+          ctx.globalAlpha = twinkleAlpha;
+          ctx.drawImage(getGlowSprite(rgb), p.x - size / 2, p.y - size / 2, size, size);
         }
+        ctx.globalAlpha = 1;
       }
 
       rafId = requestAnimationFrame(drawFrame);
@@ -1468,7 +1483,9 @@
     let hasMoved = false;
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = hasFinePointer && window.innerWidth > 768
+        ? Math.min(window.devicePixelRatio || 1, 2)
+        : 1;
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.round(width * dpr);

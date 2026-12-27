@@ -307,8 +307,9 @@
     setTimeout(() => updateDuck(document.activeElement), 80);
   });
 
-  // Auto-duck during active Aim Lab gameplay & vibe when audio plays
+  // Auto-duck during active Aim Lab gameplay & vibe when audio plays (lightweight, paused when hidden)
   setInterval(() => {
+    if (document.hidden) return;
     const arenaOverlay = document.getElementById("overlay");
     if (path.includes("aim-lab-web") && arenaOverlay && arenaOverlay.hidden) {
       root.classList.add("is-ducked");
@@ -320,7 +321,7 @@
     const playing = audio && !audio.paused && audio.currentTime > 0;
     root.classList.toggle("is-vibing", Boolean(playing));
     if (playing) root.classList.remove("is-sleepy");
-  }, 600);
+  }, 1200);
 
   window.addEventListener("resize", applyPosition);
 
