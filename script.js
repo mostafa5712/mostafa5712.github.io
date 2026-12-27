@@ -217,20 +217,60 @@
   }
 
   /* ----------------------------------------------------------
-   *  1. APPLY THEME FROM CONFIG
+   *  1. APPLY THEME & PRESET SWITCHER
    * ---------------------------------------------------------- */
-  const accentHex = themeCfg.accentColor || "#a78bfa";
-  const accentRgb = hexToRgb(accentHex, [167, 139, 250]);
-  const accent2Hex = themeCfg.secondaryAccent || "#38bdf8";
-  const accent2Rgb = hexToRgb(accent2Hex, [56, 189, 248]);
+  const themePresets = Array.isArray(themeCfg.presets) && themeCfg.presets.length > 0
+    ? themeCfg.presets
+    : [];
+  let activePresetIdx = 0;
 
-  function applyTheme() {
+  // Restore saved theme preset if available
+  try {
+    const savedId = localStorage.getItem("bio_theme_preset");
+    if (savedId && themePresets.length > 0) {
+      const found = themePresets.findIndex((p) => p && p.id === savedId);
+      if (found >= 0) activePresetIdx = found;
+    }
+  } catch (_) {}
+
+  let accentHex = themeCfg.accentColor || "#ef4444";
+  let accentRgb = hexToRgb(accentHex, [239, 68, 68]);
+  let accent2Hex = themeCfg.secondaryAccent || "#a78bfa";
+  let accent2Rgb = hexToRgb(accent2Hex, [167, 139, 250]);
+
+  function updateFaviconColor(hex) {
+    const fav = $("favicon-link");
+    if (!fav) return;
+    const encodedHex = encodeURIComponent(hex);
+    fav.setAttribute(
+      "href",
+      `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2309090f'/%3E%3Ccircle cx='32' cy='32' r='16' fill='${encodedHex}'/%3E%3Ccircle cx='39' cy='26' r='13' fill='%2309090f'/%3E%3C/svg%3E`
+    );
+  }
+
+  function applyAccentColors(primaryHex, secondaryHex) {
+    accentHex = primaryHex || "#ef4444";
+    accentRgb = hexToRgb(accentHex, [239, 68, 68]);
+    accent2Hex = secondaryHex || "#a78bfa";
+    accent2Rgb = hexToRgb(accent2Hex, [167, 139, 250]);
+
     const root = document.documentElement.style;
     root.setProperty("--accent", accentHex);
     root.setProperty("--accent-rgb", accentRgb.join(", "));
     root.setProperty("--accent-2", accent2Hex);
     root.setProperty("--accent-2-rgb", accent2Rgb.join(", "));
+    updateFaviconColor(accentHex);
+  }
 
+  function applyTheme() {
+    const initialPreset = themePresets[activePresetIdx];
+    if (initialPreset) {
+      applyAccentColors(initialPreset.accentColor, initialPreset.secondaryAccent);
+    } else {
+      applyAccentColors(accentHex, accent2Hex);
+    }
+
+    const root = document.documentElement.style;
     if (themeCfg.backgroundColor) {
       root.setProperty("--bg-color", themeCfg.backgroundColor);
       const meta = $("meta-theme-color");
@@ -269,6 +309,148 @@
 
     const title = profileCfg.pageTitle || profileCfg.displayName || "Profile";
     document.title = title;
+  }
+
+  function initThemeSwitcher() {
+    const btn = $("theme-toggle-btn");
+    if (!btn || themeCfg.showThemeSwitcher === false || themePresets.length < 2) return;
+
+    const updateTooltip = () => {
+      const current = themePresets[activePresetIdx];
+      const next = themePresets[(activePresetIdx + 1) % themePresets.length];
+      btn.setAttribute("data-tooltip", `${current.label} → ${next.label}`);
+      btn.setAttribute("aria-label", `Theme: ${current.label}. Click to switch to ${next.label}`);
+    };
+
+    updateTooltip();
+    btn.hidden = false;
+
+    btn.addEventListener("click", () => {
+      activePresetIdx = (activePresetIdx + 1) % themePresets.length;
+      const preset = themePresets[activePresetIdx];
+      applyAccentColors(preset.accentColor, preset.secondaryAccent);
+      updateTooltip();
+      try {
+        localStorage.setItem("bio_theme_preset", preset.id);
+      } catch (_) {}
+      showToast(`Theme: ${preset.label}`);
+    });
+  }
+
+  function initShareButton() {
+    const shareCfg = profileCfg.shareButton || {};
+    const btn = $("share-btn");
+    if (!btn || shareCfg.enabled === false) return;
+
+    btn.hidden = false;
+    btn.addEventListener("click", async () => {
+      const url = shareCfg.url || window.location.href;
+      const ok = await copyToClipboard(url);
+      showToast(ok ? "Profile link copied" : "Could not copy link", ok ? "success" : "warning");
+    });
+  }
+
+  function updateViewsBadge(count, label) {
+    const viewsBadge = $("views-badge");
+    const countEl = $("views-count");
+    if (!viewsBadge || !countEl || typeof count !== "number" || !Number.isFinite(count)) return;
+    const formatted = count.toLocaleString();
+    countEl.textContent = formatted;
+    viewsBadge.setAttribute("aria-label", `${formatted} ${label}`);
+    viewsBadge.title = `${formatted} ${label}`;
+    viewsBadge.hidden = false;
+  }
+
+  async function initViewCounter() {
+    const viewsCfg = profileCfg.views || {};
+    if (!viewsCfg.enabled) return;
+
+    const label = viewsCfg.label || "views";
+    const fallbackCount = typeof viewsCfg.count === "number" ? viewsCfg.count : 0;
+
+    if (viewsCfg.mode !== "live") {
+      if (fallbackCount > 0) updateViewsBadge(fallbackCount, label);
+      return;
+    }
+
+    const ns = String(viewsCfg.namespace || "").trim();
+    const key = String(viewsCfg.key || "visits").trim();
+    if (!ns || !key) {
+      if (fallbackCount > 0) updateViewsBadge(fallbackCount, label);
+      return;
+    }
+
+    // Increment once per browser session so quick reloads don't spam the counter
+    let alreadyCounted = false;
+    try {
+      alreadyCounted = sessionStorage.getItem("bio_viewed_session") === "1";
+    } catch (_) {}
+
+    const action = alreadyCounted ? "get" : "hit";
+    const endpoint = `https://abacus.jasoncameron.dev/${action}/${encodeURIComponent(ns)}/${encodeURIComponent(key)}`;
+
+    try {
+      const res = await fetch(endpoint, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && typeof data.value === "number") {
+        if (!alreadyCounted) {
+          try {
+            sessionStorage.setItem("bio_viewed_session", "1");
+          } catch (_) {}
+        }
+        updateViewsBadge(data.value, label);
+        return;
+      }
+    } catch (_) {
+      // Fallback cleanly if counter API is unreachable or blocked
+    }
+
+    if (fallbackCount > 0) updateViewsBadge(fallbackCount, label);
+  }
+
+  function initAnimatedTitle() {
+    const tCfg = profileCfg.animatedTitle || {};
+    if (!tCfg.enabled || prefersReducedMotion) return;
+
+    const prefix = typeof tCfg.prefix === "string" ? tCfg.prefix : "";
+    const text = String(tCfg.text || profileCfg.displayName || "").trim();
+    if (!text) return;
+
+    const typeSpeed = clamp(Number(tCfg.typeSpeed) || 200, 80, 600);
+    const deleteSpeed = clamp(Number(tCfg.deleteSpeed) || 120, 60, 400);
+    const pauseDuration = clamp(Number(tCfg.pauseDuration) || 1800, 600, 6000);
+
+    let idx = text.length;
+    let deleting = true;
+
+    function tickTitle() {
+      if (document.hidden) {
+        setTimeout(tickTitle, 1000);
+        return;
+      }
+      if (deleting) {
+        idx -= 1;
+        document.title = prefix + text.slice(0, idx) || prefix || "·";
+        if (idx <= 0) {
+          deleting = false;
+          setTimeout(tickTitle, 380);
+          return;
+        }
+        setTimeout(tickTitle, deleteSpeed);
+      } else {
+        idx += 1;
+        document.title = prefix + text.slice(0, idx);
+        if (idx >= text.length) {
+          deleting = true;
+          setTimeout(tickTitle, pauseDuration);
+          return;
+        }
+        setTimeout(tickTitle, typeSpeed);
+      }
+    }
+
+    setTimeout(tickTitle, pauseDuration);
   }
 
   /* ----------------------------------------------------------
@@ -323,14 +505,7 @@
       locationRow.hidden = false;
     }
 
-    const viewsCfg = profileCfg.views || {};
-    if (viewsCfg.enabled && typeof viewsCfg.count === "number") {
-      const viewsBadge = $("views-badge");
-      $("views-count").textContent = viewsCfg.count.toLocaleString();
-      viewsBadge.setAttribute("aria-label", `${viewsCfg.count.toLocaleString()} ${viewsCfg.label || "views"}`);
-      viewsBadge.title = `${viewsCfg.count.toLocaleString()} ${viewsCfg.label || "views"}`;
-      viewsBadge.hidden = false;
-    }
+    // Views badge is populated by initViewCounter() (live API or fallback)
 
     setAvatarWithFallback(profileCfg.avatar || profileCfg.avatarFallback);
 
@@ -579,27 +754,89 @@
       return;
     }
 
-    audioWidget.hidden = false;
-    playerTitle.textContent = musicCfg.title || "ambient track";
-    playerArtist.textContent = musicCfg.artist || "";
+    // Build playlist (supports single track or multi-track array)
+    const rawTracks = Array.isArray(musicCfg.tracks) && musicCfg.tracks.length > 0
+      ? musicCfg.tracks
+      : [
+          {
+            title: musicCfg.title || "ambient track",
+            artist: musicCfg.artist || "",
+            file: musicCfg.file || "",
+            coverArt: musicCfg.coverArt || "",
+          },
+        ];
+    const playlist = rawTracks.filter((t) => t && safeUrl(t.file));
+    let trackIndex = 0;
 
-    const coverPath = safeUrl(musicCfg.coverArt);
-    if (coverPath) {
-      const art = $("player-art");
-      art.style.backgroundImage = `url("${coverPath}")`;
-      art.classList.add("has-cover");
+    const playerTimeEl = $("player-time");
+    const btnPrev = $("btn-prev");
+    const btnNext = $("btn-next");
+    const artEl = $("player-art");
+
+    function updateTimeReadout() {
+      if (!playerTimeEl) return;
+      if (!bgAudio.duration || !Number.isFinite(bgAudio.duration)) {
+        playerTimeEl.hidden = true;
+        return;
+      }
+      playerTimeEl.textContent = `${formatDuration(bgAudio.currentTime * 1000)} / ${formatDuration(bgAudio.duration * 1000)}`;
+      playerTimeEl.hidden = false;
     }
 
-    const audioPath = safeUrl(musicCfg.file);
-    if (!audioPath) {
+    function loadTrack(index, autoPlay) {
+      if (playlist.length === 0) {
+        markAudioUnavailable("no audio configured");
+        return;
+      }
+      trackIndex = ((index % playlist.length) + playlist.length) % playlist.length;
+      const track = playlist[trackIndex];
+      const audioPath = safeUrl(track.file);
+
+      playerTitle.textContent = track.title || "ambient track";
+      playerArtist.textContent = track.artist || "";
+      playerProgressFill.style.width = "0%";
+      playerProgress.setAttribute("aria-valuenow", "0");
+      if (playerTimeEl) playerTimeEl.hidden = true;
+
+      const coverPath = safeUrl(track.coverArt || musicCfg.coverArt);
+      if (coverPath) {
+        artEl.style.backgroundImage = `url("${coverPath}")`;
+        artEl.classList.add("has-cover");
+      } else {
+        artEl.style.backgroundImage = "";
+        artEl.classList.remove("has-cover");
+      }
+
+      audioUnavailable = false;
+      bgAudio.src = audioPath;
+      bgAudio.loop = playlist.length === 1 ? musicCfg.loop !== false : false;
+      bgAudio.volume = lastVolume;
+      updateVolumeUI();
+
+      if (autoPlay) {
+        bgAudio.muted = false;
+        bgAudio.play().catch((err) => {
+          console.warn("Audio play failed:", err);
+        });
+      }
+    }
+
+    audioWidget.hidden = false;
+
+    if (playlist.length === 0) {
+      playerTitle.textContent = musicCfg.title || "ambient track";
       markAudioUnavailable("no audio configured");
       return;
     }
 
-    bgAudio.src = audioPath;
-    bgAudio.loop = musicCfg.loop !== false;
-    bgAudio.volume = lastVolume;
-    updateVolumeUI();
+    if (playlist.length > 1 && btnPrev && btnNext) {
+      btnPrev.hidden = false;
+      btnNext.hidden = false;
+      btnPrev.addEventListener("click", () => loadTrack(trackIndex - 1, !bgAudio.paused));
+      btnNext.addEventListener("click", () => loadTrack(trackIndex + 1, !bgAudio.paused));
+    }
+
+    loadTrack(0, false);
 
     bgAudio.addEventListener("play", () => {
       audioWidget.classList.add("is-playing");
@@ -619,9 +856,21 @@
       markAudioUnavailable("no audio file");
     });
 
+    bgAudio.addEventListener("loadedmetadata", () => {
+      updateTimeReadout();
+    });
+
     bgAudio.addEventListener("canplay", () => {
       audioUnavailable = false;
-      playerArtist.textContent = musicCfg.artist || "";
+      const track = playlist[trackIndex];
+      if (track) playerArtist.textContent = track.artist || "";
+      updateTimeReadout();
+    });
+
+    bgAudio.addEventListener("ended", () => {
+      if (playlist.length > 1) {
+        loadTrack(trackIndex + 1, true);
+      }
     });
 
     bgAudio.addEventListener("timeupdate", () => {
@@ -629,12 +878,13 @@
       const pct = clamp((bgAudio.currentTime / bgAudio.duration) * 100, 0, 100);
       playerProgressFill.style.width = `${pct.toFixed(2)}%`;
       playerProgress.setAttribute("aria-valuenow", String(Math.round(pct)));
+      updateTimeReadout();
     });
 
     btnPlayPause.addEventListener("click", () => {
-      if (audioUnavailable && audioPath) {
+      if (audioUnavailable && playlist[trackIndex]) {
         audioUnavailable = false;
-        playerArtist.textContent = musicCfg.artist || "";
+        playerArtist.textContent = playlist[trackIndex].artist || "";
         bgAudio.load();
       }
       if (bgAudio.paused) {
@@ -928,7 +1178,7 @@
           alpha: 0.22 + Math.random() * 0.5,
         };
       }
-      // sparks (default)
+      // sparks (default) — stores palette flag so live theme switching re-colors immediately
       const useAlt = Math.random() < 0.28;
       return {
         x: Math.random() * width,
@@ -939,7 +1189,7 @@
         phase: Math.random() * Math.PI * 2,
         twinkle: 0.02 + Math.random() * 0.035,
         alpha: 0.25 + Math.random() * 0.65,
-        rgb: useAlt && !particleCfg.color ? accent2Rgb : baseColor,
+        useAlt,
       };
     }
 
@@ -1052,7 +1302,11 @@
           if (p.x < -20) p.x = width + 20;
 
           const twinkleAlpha = p.alpha * (0.55 + 0.45 * Math.sin(p.phase));
-          const [r, g, b] = p.rgb;
+          const [r, g, b] = particleCfg.color
+            ? baseColor
+            : p.useAlt
+              ? accent2Rgb
+              : accentRgb;
 
           // Outer glow
           const glowR = p.r * 4.2;
@@ -1558,7 +1812,7 @@
       labelRow.className = "presence-label-row";
 
       const kicker = document.createElement("span");
-      kicker.className = "presence-kicker";
+      kicker.className = "presence-kicker is-live";
       kicker.textContent = verb;
       labelRow.appendChild(kicker);
 
@@ -1801,6 +2055,10 @@
   function init() {
     applyTheme();
     renderProfile();
+    initThemeSwitcher();
+    initShareButton();
+    initViewCounter();
+    initAnimatedTitle();
     initMedia();
     initCardTilt();
     initParticles();

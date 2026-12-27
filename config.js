@@ -13,6 +13,15 @@ window.SITE_CONFIG = {
   profile: {
     // Shown in browser tab title
     pageTitle: "@mostafa",
+    // Animated typing browser tab title
+    animatedTitle: {
+      enabled: true,
+      prefix: "@",
+      text: "mostafa",
+      typeSpeed: 200,
+      deleteSpeed: 120,
+      pauseDuration: 1800,
+    },
     // Main glowing display name on the card
     displayName: "mostafa",
     // Optional smaller handle below the display name (set "" to hide)
@@ -39,10 +48,18 @@ window.SITE_CONFIG = {
     avatar: "assets/avatar.png",
     // Fallback shown if assets/avatar.png is missing or fails to load
     avatarFallback: "assets/avatar-placeholder.svg",
-    // Subtle view counter badge in the top-right corner of the card
+    // Quick share / copy-link button in the card header
+    shareButton: {
+      enabled: true,
+      url: "https://mostafa5712.github.io/",
+    },
+    // Real view counter badge (Abacus free CORS counter API)
     views: {
       enabled: true,
-      count: 1337,
+      mode: "live", // "live" (hits Abacus API) | "static" (uses `count`)
+      namespace: "mostafa5712.github.io",
+      key: "visits",
+      count: 0, // Fallback if the counter API is unreachable
       label: "views",
     },
   },
@@ -87,10 +104,10 @@ window.SITE_CONFIG = {
    *  Optional: add `color: "#hex"` to tint an individual badge.
    * ---------------------------------------------------------- */
   badges: [
-    { icon: "verified", label: "Verified", color: "#a78bfa" },
-    { icon: "developer", label: "Developer", color: "#38bdf8" },
-    { icon: "gamer", label: "Gamer", color: "#c084fc" },
-    { icon: "sparkles", label: "Early Supporter", color: "#f472b6" },
+    { icon: "verified", label: "Verified", color: "#ef4444" },
+    { icon: "developer", label: "Developer", color: "#a78bfa" },
+    { icon: "gamer", label: "Gamer", color: "#f97316" },
+    { icon: "sparkles", label: "Early Supporter", color: "#f43f5e" },
   ],
 
   /* ----------------------------------------------------------
@@ -108,10 +125,17 @@ window.SITE_CONFIG = {
       enabled: true,
       title: "Mockingbird",
       artist: "Eminem",
-      // Audio file path (drop file at assets/music.mp3)
       file: "assets/music.mp3",
-      // Optional cover art image shown inside the music widget
       coverArt: "assets/music-cover.png",
+      // Optional playlist — add more items here to auto-enable Prev/Next buttons
+      tracks: [
+        {
+          title: "Mockingbird",
+          artist: "Eminem",
+          file: "assets/music.mp3",
+          coverArt: "assets/music-cover.png",
+        },
+      ],
       // Initial volume from 0.0 (silent) to 1.0 (max)
       volume: 0.35,
       loop: true,
@@ -123,11 +147,34 @@ window.SITE_CONFIG = {
    *  THEME, GLASSMORPHISM & EFFECTS
    * ---------------------------------------------------------- */
   theme: {
-    accentColor: "#a78bfa",     // Primary accent glow (hex)
-    secondaryAccent: "#38bdf8", // Secondary ambient gradient tint (hex)
+    accentColor: "#ef4444",     // Primary Bloodmoon accent glow (hex)
+    secondaryAccent: "#a78bfa", // Secondary ambient gradient tint (hex)
     backgroundColor: "#06060a", // Base dark canvas color
     textColor: "#f4f4f6",
     mutedTextColor: "#a1a1aa",
+
+    // Compact theme switcher pill in the card header
+    showThemeSwitcher: true,
+    presets: [
+      {
+        id: "bloodmoon",
+        label: "Bloodmoon",
+        accentColor: "#ef4444",
+        secondaryAccent: "#a78bfa",
+      },
+      {
+        id: "violet",
+        label: "Violet",
+        accentColor: "#a78bfa",
+        secondaryAccent: "#38bdf8",
+      },
+      {
+        id: "arctic",
+        label: "Arctic",
+        accentColor: "#38bdf8",
+        secondaryAccent: "#818cf8",
+      },
+    ],
 
     // Profile card frosted-glass appearance
     cardOpacity: 0.42,       // 0.0 (fully clear) to 1.0 (solid dark)
@@ -135,10 +182,10 @@ window.SITE_CONFIG = {
     cardBorderOpacity: 0.14, // subtle hairline border alpha
     cardRadius: 22,          // px corner radius
     cardMaxWidth: 460,       // px max card width
-    glowIntensity: 0.55,     // 0.0 to 1.0 (username, borders, hover glows)
+    glowIntensity: 0.58,     // 0.0 to 1.0 (username, borders, hover glows)
 
     // Background readability overlays
-    backgroundOverlayOpacity: 0.44,
+    backgroundOverlayOpacity: 0.42,
     vignetteIntensity: 0.68,
 
     // Desktop-only interactive effects (automatically disabled on touch devices)
