@@ -7,7 +7,7 @@
   [![Live Site](https://img.shields.io/badge/LIVE_SITE-mostafa5712.github.io-a78bfa?style=for-the-badge&logo=githubpages&logoColor=white&labelColor=0d0d14)](https://mostafa5712.github.io/)
   [![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white&labelColor=0d0d14)](./index.html)
   [![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white&labelColor=0d0d14)](./style.css)
-  [![JavaScript](https://img.shields.io/badge/Vanilla_JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black&labelColor=0d0d14)](./script.js)
+  [![JavaScript](https://img.shields.io/badge/Vanilla_JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=F7DF1E&labelColor=0d0d14)](./script.js)
   [![Lanyard](https://img.shields.io/badge/Discord-Lanyard_API-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=0d0d14)](https://api.lanyard.rest)
 
   <p>
