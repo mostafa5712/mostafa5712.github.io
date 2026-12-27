@@ -302,7 +302,7 @@
   }
 
   function renderProfile() {
-    const displayName = profileCfg.displayName || "nyx";
+    const displayName = profileCfg.displayName || "mostafa";
     $("display-name").textContent = displayName;
 
     const pronounsEl = $("pronouns-pill");

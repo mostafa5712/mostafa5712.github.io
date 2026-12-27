@@ -12,9 +12,9 @@ window.SITE_CONFIG = {
    * ---------------------------------------------------------- */
   profile: {
     // Shown in browser tab title
-    pageTitle: "@nyx",
+    pageTitle: "@mostafa",
     // Main glowing display name on the card
-    displayName: "nyx",
+    displayName: "mostafa",
     // Optional smaller handle below the display name (set "" to hide)
     usernameTag: "",
     // Optional pronouns pill text (e.g. "he/him", set "" to hide)
